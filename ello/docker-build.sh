@@ -35,8 +35,9 @@ cp build/cross/aarch64/release/HomeNX-Loader.nro $D/switch/CardsNX/bin/homenx-lo
 cp romfs/bin/sphaira.nro $D/switch/CardsNX/bin/sphaira.nro
 mv $D/switch/NXToggle/NXToggle.nro $D/switch/CardsNX/bin/homenx-toggle.nro
 mv "$D/switch/Homebrew Manager/Homebrew Manager.nro" $D/switch/CardsNX/bin/homebrew-manager.nro
-mv $D/switch/CardsNX/CardsNX.nro $D/switch/CardsNX/bin/cardsnx.nro
-rm -rf $D/switch/NXToggle $D/switch/HomeNX-Loader "$D/switch/Homebrew Manager"
+# (the app is titled "Ello", so xmake installs it as switch/Ello/Ello.nro)
+mv $D/switch/Ello/Ello.nro $D/switch/CardsNX/bin/cardsnx.nro
+rm -rf $D/switch/Ello $D/switch/NXToggle $D/switch/HomeNX-Loader "$D/switch/Homebrew Manager"
 mkdir -p $D/switch/CardsNX/cards
 cp -r build/cards-romfs/. $D/switch/CardsNX/cards/
 echo "build $HOMENX_BUILD" > $D/switch/CardsNX/homenx-build.txt
