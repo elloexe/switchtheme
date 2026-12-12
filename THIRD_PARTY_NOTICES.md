@@ -59,6 +59,9 @@ Each component's full license text comes with its source code.
   **Space Mono** and **VT323**: SIL Open Font License 1.1, by their authors (see `romfs/fonts/FONTS.txt`).
 - **DejaVu Sans**: the Bitstream Vera and DejaVu license.
 
+- **Source Sans 3** (Ello's "Console Sans" font) by Adobe: SIL Open Font License 1.1, Reserved Font Name
+  "Source"; shipped unmodified with its license (`projects/cards/romfs/fonts/SourceSans3-LICENSE.md`).
+
 ## Downloaded while HomeNX runs (not shipped)
 
 - **Twemoji** emoji pictures: Twitter / X and contributors, CC-BY 4.0, from jsDelivr.

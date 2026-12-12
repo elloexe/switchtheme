@@ -60,6 +60,7 @@ struct Settings {
     bool boxArt = true;       // box covers on cards (off: the eShop banner)
     int accent = 7;           // the focus colour (see kAccents; Ello: 7 = Ello Blue)
     int glass = 2;            // 0 clear, 1 frosted, 2 dark (Ello: dark)
+    int font = 0;             // Ello: 0 Inter, 1 Console Sans (Source Sans 3), 2 your own (config/CardsNX/fonts/font.ttf)
     int layout = 0;           // 0 the row, 1 Halo: the chosen game in the middle, 2 Console (Ello) (Settings > Look > Layout)
     int style = 0;            // 0 the glass look, 1 Material 3, 2 Soft, 3 Snow (Settings > Look > Style)
     int gameCardDisplay = 0;
@@ -177,7 +178,8 @@ struct Settings {
             accent = j.value("accent", accent);
             glass = j.value("glass", glass);
             style = std::clamp(j.value("style", style), 0, 3);
-            layout = std::clamp(j.value("layout", layout), 0, 2); // (Ello: 2 = Console)
+            layout = std::clamp(j.value("layout", layout), 0, 2);
+            font = std::clamp(j.value("font", font), 0, 2); // (Ello: 2 = Console)
             gameCardDisplay = std::clamp(j.value("gameCardDisplay", gameCardDisplay), 0, 3);
             gameCardIcons = std::clamp(j.value("gameCardIcons", gameCardIcons), 0, 2);
             launchStyle = j.value("launchStyle", launchStyle);
@@ -243,6 +245,7 @@ struct Settings {
         j["lockGameTitle"] = lockGameTitle;
         j["gameCardDisplay"] = gameCardDisplay;
         j["gameCardIcons"] = gameCardIcons;
+        j["font"] = font;
         writeLater(kPath, j.dump(2));
     }
 };

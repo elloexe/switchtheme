@@ -46,3 +46,6 @@ ello/package.sh . out/
 - **Animations**: Card zoom (with a fading blue edge) is the default launch animation; the card row moves on a
   spring; the lock screen's clock rises further at boot, its horizon breathes and a glow sweeps up on unlock;
   the HOME wallpaper's horizon breathes slowly.
+- **Console layout and font**: Settings > Look > Layout > Console (the chosen card big at the left, the game's art
+  behind everything); Settings > Look > Font: Inter, Console Sans (Source Sans 3, OFL) or your own font from
+  `config/CardsNX/fonts/font.ttf` (+ `font-bold.ttf`). Fonts change at the next restart.

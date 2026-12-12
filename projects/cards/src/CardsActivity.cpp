@@ -65,6 +65,23 @@ constexpr float kCardW = 240.f, kCardH = 340.f, kCardGrowW = 10.f, kCardGrowH = 
 float kCardMidY = 309.f, kCardPitch = 250.f, kCardFirstX = 136.f, kCardRadius = 26.f;
 nxui::Rect kPanel{186.f, 503.f, 907.f, 207.f};
 float kPanelRadius = 35.f;
+// Ello: Settings > Look > Font, read when HOME starts. Your own font: sdmc:/config/CardsNX/fonts/font.ttf
+// (and font-bold.ttf for the bold sizes, if there is one); without it, Inter.
+int g_fontChoice = 0;
+std::string uiFont(int weight) {
+    std::error_code ec;
+    if (g_fontChoice == 2) {
+        const char* bold = "sdmc:/config/CardsNX/fonts/font-bold.ttf";
+        const char* regular = "sdmc:/config/CardsNX/fonts/font.ttf";
+        if (weight >= 600 && std::filesystem::exists(bold, ec)) return bold;
+        if (std::filesystem::exists(regular, ec)) return regular;
+    }
+    if (g_fontChoice == 1)
+        return std::string(kAssets) + "fonts/SourceSans3-" + (weight >= 700 ? "Bold" : weight >= 600 ? "Semibold" : "Medium") + ".ttf";
+    return std::string(kAssets) + "fonts/Inter-" + std::to_string(weight >= 700 ? 700 : weight >= 600 ? 600 : 500) + ".ttf";
+}
+// Console Sans is narrower and a little smaller than Inter at the same size: a touch bigger, to read as easily.
+int fontPx(int px) { return g_fontChoice == 1 ? static_cast<int>(std::lround(px * 1.08f)) : px; }
 bool g_consoleLayout = false; // Ello: Settings > Look > Layout > Console (read by drawPanel)
 void applyLayout(bool m3, bool halo, bool console = false) {
     g_consoleLayout = console && !m3;
@@ -754,6 +771,7 @@ bool CardsActivity::onCreate() {
     startStep("firmware " + std::to_string(HOSVER_MAJOR(hosversionGet())) + "." + std::to_string(HOSVER_MINOR(hosversionGet()))
               + "." + std::to_string(HOSVER_MICRO(hosversionGet())));
     m_settings.load();
+    g_fontChoice = m_settings.font; // (Ello: the fonts below follow it)
     takePhoneSettings(m_settings); // (changed from the companion app while HOME was closed)
     startStep("settings read; language '" + m_settings.language + "'");
     setLanguage(g_safeStart ? std::string("en") : m_settings.language);
@@ -800,13 +818,19 @@ bool CardsActivity::onCreate() {
             if (R_SUCCEEDED(plGetSharedFontByType(&font, type))) nxui::Font::addFallback(font.address, font.size);
         }
     }
-    const std::string fonts = std::string(kAssets) + "fonts/";
-    const std::string f5 = fonts + "Inter-500.ttf", f6 = fonts + "Inter-600.ttf", f7 = fonts + "Inter-700.ttf";
-    if (!m_fTitle.load(gpu, ren, f7, 30) || !m_fPlay.load(gpu, ren, f7, 24) || !m_fLabel.load(gpu, ren, f6, 22)
-        || !m_fPill.load(gpu, ren, f6, 19) || !m_fBody.load(gpu, ren, f5, 17) || !m_fBadge.load(gpu, ren, f7, 15)
-        || !m_fCount.load(gpu, ren, f7, 21)) {
-        startStep("a font didn't load");
-        return false;
+    std::string f5 = uiFont(500), f6 = uiFont(600), f7 = uiFont(700);
+    auto loadAll = [&]() {
+        return m_fTitle.load(gpu, ren, f7, fontPx(30)) && m_fPlay.load(gpu, ren, f7, fontPx(24)) && m_fLabel.load(gpu, ren, f6, fontPx(22))
+            && m_fPill.load(gpu, ren, f6, fontPx(19)) && m_fBody.load(gpu, ren, f5, fontPx(17)) && m_fBadge.load(gpu, ren, f7, fontPx(15))
+            && m_fCount.load(gpu, ren, f7, fontPx(21));
+    };
+    if (!loadAll()) { // Ello: a font of your own that can't be read: Inter, as always
+        g_fontChoice = 0;
+        f5 = uiFont(500), f6 = uiFont(600), f7 = uiFont(700);
+        if (!loadAll()) {
+            startStep("a font didn't load");
+            return false;
+        }
     }
     startStep("fonts loaded");
     const std::uint64_t tIcons = armGetSystemTick();
@@ -2881,10 +2905,9 @@ void CardsActivity::openSocial() {
     ensureHxFonts();
     if (!m_social) {
         m_social = std::make_shared<SocialScreen>();
-        // In CardsNX's look: its typeface (Inter), frosted glass, CardsNX's theme.
-        const std::string fonts = std::string(kAssets) + "fonts/";
-        const bool inter = m_socFont.load(app().gpu(), app().renderer(), fonts + "Inter-600.ttf", 24)
-                        && m_socSmall.load(app().gpu(), app().renderer(), fonts + "Inter-500.ttf", 18);
+        // In Ello's look: its typeface (Settings > Look > Font), frosted glass, its theme.
+        const bool inter = m_socFont.load(app().gpu(), app().renderer(), uiFont(600), fontPx(24))
+                        && m_socSmall.load(app().gpu(), app().renderer(), uiFont(500), fontPx(18));
         m_social->setFonts(inter ? &m_socFont : &m_hxFont, inter ? &m_socSmall : &m_hxSmall);
         m_social->setFrosted(true);
         m_social->setGpu(&app().gpu(), &app().renderer());
@@ -3840,9 +3863,8 @@ void CardsActivity::lock(bool shuffle) {
     m_controllerCheckIn = 0.f;
     if (!m_lockFonts) {
         m_lockFonts = true;
-        const std::string fonts = std::string(kAssets) + "fonts/";
-        m_fLock.load(app().gpu(), app().renderer(), fonts + "Inter-600.ttf", 104);
-        m_fLockDate.load(app().gpu(), app().renderer(), fonts + "Inter-500.ttf", 28);
+        m_fLock.load(app().gpu(), app().renderer(), uiFont(600), fontPx(104));
+        m_fLockDate.load(app().gpu(), app().renderer(), uiFont(500), fontPx(28));
     }
     closeEverything(true); // keep music IPC alive until a requested pause is sent
     if (shuffle && !m_locked) switchu::lockpicture::next(armGetSystemTick()); // (not for a preview)
@@ -4324,7 +4346,7 @@ void CardsActivity::drawIntro(nxui::Renderer& r) {
     if (!m_introOpen) return;
     if (!m_headFont) {
         m_headFont = true;
-        m_fHead.load(app().gpu(), app().renderer(), std::string(kAssets) + "fonts/Inter-700.ttf", 40);
+        m_fHead.load(app().gpu(), app().renderer(), uiFont(700), fontPx(40));
     }
     const std::vector<IntroStep> steps = introSteps();
     const int at = std::clamp(m_introPage, 0, static_cast<int>(steps.size()) - 1);
@@ -7884,6 +7906,16 @@ void CardsActivity::buildSettings() {
             applyLayout(m3(), halo(), console());
             save();
         }, "Halo: the chosen game in the middle. Console: the chosen game big at the left, its art behind everything"));
+    look.rows.push_back(choice("Font", [this]() {
+            static const char* const kNames[] = {"Inter", "Console Sans", "Your own"};
+            return std::string(kNames[std::clamp(m_settings.font, 0, 2)]);
+        },
+        [this, save](int d) {
+            m_settings.font = (m_settings.font + (d < 0 ? 2 : 1)) % 3;
+            save();
+            say(m_settings.font == 2 ? "Put your font in config/CardsNX/fonts/font.ttf. It shows after a restart."
+                                     : "The new font shows after a restart.");
+        }, "Your own: config/CardsNX/fonts/font.ttf (and font-bold.ttf) on the SD card"));
     if (!m3()) look.rows.push_back(choice("Highlight colour", // (Material 3 and Soft: the game's colour)
         [this]() { return std::string(kAccents[std::clamp(m_settings.accent, 0, kAccentCount - 1)].name); },
         [this, save](int d) {
@@ -12461,7 +12493,7 @@ const nxui::Color kM3Error(1.f, 0.71f, 0.67f, 1.f), kM3OnError(0.41f, 0.f, 0.02f
 void CardsActivity::updateM3() {
     if (!m_headFont) {
         m_headFont = true;
-        m_fHead.load(app().gpu(), app().renderer(), std::string(kAssets) + "fonts/Inter-700.ttf", 40);
+        m_fHead.load(app().gpu(), app().renderer(), uiFont(700), fontPx(40));
     }
     nxui::Color target = kAccents[std::clamp(m_settings.accent, 0, kAccentCount - 1)].color;
     if (const Game* g = current()) {
