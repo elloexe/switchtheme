@@ -14135,15 +14135,22 @@ void CardsActivity::checkNintendo() {
 }
 
 void CardsActivity::showNintendoCheck(const NintendoCheck& c) {
-    int blocked = 0, open = 0;
-    for (const ServerCheck& s : c.servers) (s.state == 1 ? open : blocked)++;
-    const int n = static_cast<int>(c.servers.size());
+    // The connection tests only tell the console it's online (no sign-in, no console data): a common
+    // emuMMC setup leaves them reachable on purpose and blocks the rest. They don't count against it.
+    auto connTest = [](const ServerCheck& s) { return s.host.rfind("conntest.", 0) == 0 || s.host.rfind("ctest.", 0) == 0; };
+    int blocked = 0, open = 0, testsOpen = 0;
+    for (const ServerCheck& s : c.servers) {
+        if (connTest(s)) testsOpen += s.state == 1 ? 1 : 0;
+        else (s.state == 1 ? open : blocked)++;
+    }
+    const int n = blocked + open;
     if (!c.online) m_nnSummary = "No internet";
-    else if (open == 0) m_nnSummary = "All blocked";
+    else if (open == 0) m_nnSummary = testsOpen ? "Blocked (connection test allowed)" : "All blocked";
     else if (blocked == 0) m_nnSummary = "Not blocked";
     else m_nnSummary = std::to_string(open) + " of " + std::to_string(n) + " reachable";
     std::vector<MenuItem> rows;
     MenuItem head = info(!c.online      ? "No internet: the test can't tell"
+                         : open == 0 && testsOpen ? "Blocked: only the connection test gets through"
                          : open == 0    ? "Blocked: Nintendo can't be reached"
                          : blocked == 0 ? "Not blocked: Nintendo can be reached"
                                         : "Partly blocked",
@@ -14153,8 +14160,10 @@ void CardsActivity::showNintendoCheck(const NintendoCheck& c) {
     rows.push_back(std::move(head));
     for (const ServerCheck& s : c.servers) {
         const int state = s.state;
-        MenuItem row = info(s.what, [state]() {
-            return std::string(state == 1 ? "Reachable" : state == 0 ? "Blocked" : "No answer (blocked)");
+        const bool test = connTest(s);
+        MenuItem row = info(s.what, [state, test]() {
+            return std::string(state == 1 ? (test ? "Reachable (fine: online check only)" : "Reachable")
+                               : state == 0 ? "Blocked" : "No answer (blocked)");
         });
         row.detail = s.host;
         rows.push_back(std::move(row));
