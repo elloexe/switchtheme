@@ -65,7 +65,9 @@ constexpr float kCardW = 240.f, kCardH = 340.f, kCardGrowW = 10.f, kCardGrowH = 
 float kCardMidY = 309.f, kCardPitch = 250.f, kCardFirstX = 136.f, kCardRadius = 26.f;
 nxui::Rect kPanel{186.f, 503.f, 907.f, 207.f};
 float kPanelRadius = 35.f;
-void applyLayout(bool m3, bool halo) {
+bool g_consoleLayout = false; // Ello: Settings > Look > Layout > Console (read by drawPanel)
+void applyLayout(bool m3, bool halo, bool console = false) {
+    g_consoleLayout = console && !m3;
     kCardMidY = m3 ? 340.f : 309.f;
     kCardPitch = m3 ? 262.f : 250.f;
     kCardFirstX = m3 ? 144.f : 136.f;
@@ -73,6 +75,10 @@ void applyLayout(bool m3, bool halo) {
     kPanel = m3 ? (halo ? nxui::Rect{140.f, 530.f, 1000.f, 170.f} : nxui::Rect{131.f, 530.f, 1122.f, 170.f})
                : nxui::Rect{186.f, 503.f, 907.f, 207.f};
     kPanelRadius = m3 ? 46.f : 35.f;
+    if (g_consoleLayout) { // Ello Console: the details right under the big card, at the left
+        kCardRadius = 20.f;
+        kPanel = nxui::Rect{84.f, 428.f, 860.f, 207.f};
+    }
 }
 // Material 3's row runs between the rail and the right edge (the cards at its ends narrow).
 constexpr float kM3Left = 131.f, kM3Right = 1253.f;
@@ -3302,7 +3308,7 @@ void CardsActivity::pumpDaemon() {
             }
             case M::CompanionSettings: // the companion app changed some settings: in use now
                 if (takePhoneSettings(m_settings)) {
-                    applyLayout(m3(), halo());
+                    applyLayout(m3(), halo(), console());
                     applyTheme();
                     m_clock24 = m_settings.clock24;
                     m_audio.setMusic(homeMusic(), m_settings.musicVolume);
@@ -4200,7 +4206,7 @@ void CardsActivity::updateIntro(float dt) {
             if (m_introHits[i].contains(x, y)) hit = static_cast<int>(i);
         if (step.kind == kIntroStyle && hit >= 0 && hit < kStyles) {
             m_settings.style = hit;
-            applyLayout(m3(), halo());
+            applyLayout(m3(), halo(), console());
             m_settings.save();
             m_audio.play("navigation");
         } else if (step.kind == kIntroSetup && hit >= 0 && hit < rows) {
@@ -4223,7 +4229,7 @@ void CardsActivity::updateIntro(float dt) {
         const int d = left ? -1 : right ? 1 : 0;
         if (d && m_settings.style + d >= 0 && m_settings.style + d < kStyles) {
             m_settings.style += d;
-            applyLayout(m3(), halo());
+            applyLayout(m3(), halo(), console());
             m_settings.save();
             m_audio.play("navigation");
         }
@@ -7869,15 +7875,15 @@ void CardsActivity::buildSettings() {
     look.rows.push_back(choice("Style", [this]() { return std::string(kStyleNames[std::clamp(m_settings.style, 0, kStyles - 1)]); },
         [this, save](int d) {
             m_settings.style = (m_settings.style + d + kStyles) % kStyles;
-            applyLayout(m3(), halo());
+            applyLayout(m3(), halo(), console());
             save();
         }, "Material 3: a rail, big round shapes and the colours of the chosen game"));
-    look.rows.push_back(choice("Layout", [this]() { return std::string(halo() ? "Halo" : "Default"); },
-        [this, save](int) {
-            m_settings.layout = halo() ? 0 : 1;
-            applyLayout(m3(), halo());
+    look.rows.push_back(choice("Layout", [this]() { return std::string(console() ? "Console" : halo() ? "Halo" : "Default"); },
+        [this, save](int d) {
+            m_settings.layout = (m_settings.layout + (d < 0 ? 2 : 1)) % 3; // Ello: Default, Halo, Console
+            applyLayout(m3(), halo(), console());
             save();
-        }, "Halo: the chosen game in the middle, the others either side"));
+        }, "Halo: the chosen game in the middle. Console: the chosen game big at the left, its art behind everything"));
     if (!m3()) look.rows.push_back(choice("Highlight colour", // (Material 3 and Soft: the game's colour)
         [this]() { return std::string(kAccents[std::clamp(m_settings.accent, 0, kAccentCount - 1)].name); },
         [this, save](int d) {
@@ -11463,7 +11469,7 @@ void CardsActivity::draw(nxui::Renderer& r) {
     m_drawMarkTick = armGetSystemTick();
     m_drawMarkMs = 0.f;
     m_drawMarkName = "";
-    applyLayout(m3(), halo());
+    applyLayout(m3(), halo(), console());
     if (m3() || m_introOpen) updateM3(); // (the intro shows the styles in the game's colours)
     drawStep("draw: the background");
     drawBackground(r);
@@ -11662,7 +11668,8 @@ void CardsActivity::drawBackground(nxui::Renderer& r) {
     const float zoom = (motion ? 1.06f + 0.03f * std::sin(m_decoTime * 0.11f) : 1.04f) + lean;
     const float panX = motion ? 0.25f * std::sin(m_decoTime * 0.07f) : 0.f;
     const float panY = motion ? 0.2f * std::cos(m_decoTime * 0.05f) : 0.f;
-    if (m_wallTex && m_wallTex->valid()) { // Settings > Look > Background: one picture for everything
+    const bool wall = m_wallTex && m_wallTex->valid() && !(console() && !m3()); // (Ello Console: the game's art, always)
+    if (wall) { // Settings > Look > Background: one picture for everything
         drawCover(r, m_wallTex.get(), screen, 0.f, kWhite, 0.f, 0.f, zoom, panX, panY);
     } else {
         if (m_bgFade < 1.f)
@@ -11679,8 +11686,12 @@ void CardsActivity::drawBackground(nxui::Renderer& r) {
     // The haze over it (Settings > Background softness), and a little depth at the edges.
     const float haze = static_cast<float>(m_settings.haze) / 100.f
                      * (1.f - (m_leaving && (style == kZoom || style == kFlip) ? easeOut(m_leaveT * 2.f) : 0.f));
-    r.drawRect(screen, nxui::Color(0.05f, 0.10f, 0.24f, haze)); // Ello: navy haze (was grey-blue)
-    if (motion && m_wallTex && m_wallTex->valid()) { // Ello: the wallpaper's horizon breathes, slowly
+    r.drawRect(screen, nxui::Color(0.05f, 0.10f, 0.24f, console() && !m3() ? haze * 0.55f : haze)); // Ello: navy haze (was grey-blue)
+    if (console() && !m3()) { // Ello Console: the art clear at the top right, darker under the details so they read
+        r.drawGradientRect({0.f, 300.f, 1280.f, 420.f}, nxui::Color(0.f, 0.f, 0.f, 0.f), nxui::Color(0.f, 0.f, 0.f, 0.62f));
+        r.drawGradientRect({0.f, 0.f, 1280.f, 140.f}, nxui::Color(0.f, 0.f, 0.f, 0.35f), nxui::Color(0.f, 0.f, 0.f, 0.f));
+    }
+    if (motion && wall) { // Ello: the wallpaper's horizon breathes, slowly
         const float breathe = 0.5f + 0.5f * std::sin(m_decoTime * 0.6f);
         r.drawGradientRect({0.f, 420.f, 1280.f, 300.f}, nxui::Color(0.f, 0.f, 0.f, 0.f), highlight(0.05f + 0.07f * breathe));
     }
@@ -11803,6 +11814,10 @@ void CardsActivity::drawTopBar(nxui::Renderer& r, float a) {
 }
 
 float CardsActivity::haloFade(int index) const {
+    if (console() && !m3()) { // Ello Console: the ones passed fade as they leave to the left
+        const float rel = static_cast<float>(index) - m_scroll;
+        return rel >= 0.f ? 1.f : clamp01(1.f + rel * 1.6f);
+    }
     if (!halo()) return 1.f;
     const float d = std::abs(static_cast<float>(index) - m_scroll);
     return d <= 1.f ? 1.f - 0.4f * d : d <= 2.f ? 0.6f - 0.28f * (d - 1.f) : std::max(0.f, 0.32f * (3.f - d));
@@ -11817,15 +11832,31 @@ bool CardsActivity::cardRect(int index, nxui::Rect& card, float& chosen) {
         slide += (index < m_leaveIndex ? -1.f : 1.f) * 420.f * easeIn(m_leaveT / 0.5f);
     const float x0 = kCardFirstX + rel * kCardPitch + slide;
     float cx = x0 + kCardW * 0.5f; // the card's middle
-    if (halo()) {
+    // Ello Console: the chosen card big at the left, the rest smaller after it, all hanging from one top line.
+    constexpr float kConLeft = 84.f, kConTop = 96.f, kConBig = 0.94f, kConSmall = 0.64f, kConGap = 20.f;
+    const bool con = console() && !m3();
+    float conLeft = 0.f;
+    if (con) {
+        const float bigW = kCardW * kConBig, smallW = kCardW * kConSmall;
+        conLeft = rel >= 1.f ? kConLeft + bigW + kConGap + (rel - 1.f) * (smallW + kConGap)
+                : rel >= 0.f ? kConLeft + rel * (bigW + kConGap)
+                             : kConLeft + rel * (smallW + kConGap);
+        conLeft += slide;
+        if (conLeft > 1290.f || conLeft + bigW < -60.f) return false;
+    } else if (halo()) {
         if (std::abs(rel) > 2.95f) return false;
-    } else if (x0 > 1290.f || x0 + kCardPitch < -10.f) {
+    } else if (!con && (x0 > 1290.f || x0 + kCardPitch < -10.f)) {
         return false;
     }
     chosen = clamp01(1.f - std::abs(rel));
     const float grow = easeOutBack(chosen);
     float w = kCardW + kCardGrowW * grow, h = kCardH + kCardGrowH * grow;
-    if (halo()) {
+    if (con) {
+        const float size = kConSmall + (kConBig - kConSmall) * chosen + 0.02f * (grow - chosen); // (the little pop)
+        w = kCardW * size;
+        h = kCardH * size;
+        cx = conLeft + w * 0.5f;
+    } else if (halo()) {
         // Halo (Settings > Look > Layout): the chosen card in the middle of the screen, a little
         // bigger; the others either side, smaller the further they are (haloFade fades them).
         // Between whole places (scrolling) the size and the place blend, so it glides.
@@ -11850,6 +11881,7 @@ bool CardsActivity::cardRect(int index, nxui::Rect& card, float& chosen) {
         lift += 22.f + 3.f * std::sin(m_decoTime * 6.f);
     }
     card = {cx - w * 0.5f, kCardMidY - h * 0.5f - lift + 60.f * rise, w, h};
+    if (con) card.y = kConTop - lift + 60.f * rise; // (top-aligned)
     if (m3() && !halo()) {
         if (card.x < kM3Left) {
             card.width -= kM3Left - card.x;
@@ -12265,8 +12297,10 @@ void CardsActivity::drawPanel(nxui::Renderer& r, float a) {
     if (m3()) return drawPanelM3(r, a);
     if (a <= 0.001f) return;
     const nxui::Rect panel{kPanel.x, kPanel.y + 40.f * (1.f - a), kPanel.width, kPanel.height};
-    frost(r, panel, kPanelRadius, glassTint(1.12f * a));
-    r.drawRoundedRectOutline(panel, nxui::Color(1.f, 1.f, 1.f, 0.22f * a), kPanelRadius, 1.5f);
+    if (!g_consoleLayout) { // (Ello Console: the details float on the game's art, no box)
+        frost(r, panel, kPanelRadius, glassTint(1.12f * a));
+        r.drawRoundedRectOutline(panel, nxui::Color(1.f, 1.f, 1.f, 0.22f * a), kPanelRadius, 1.5f);
+    }
     const Game* gp = current();
     if (!gp) return;
     const Game& g = *gp;

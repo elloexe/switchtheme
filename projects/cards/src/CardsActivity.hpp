@@ -652,6 +652,7 @@ private:
     bool soft() const { return m_settings.style == 2; }
     bool snow() const { return m_settings.style == 3; } // (Snow: Material 3's layout, black and white only)
     bool halo() const { return m_settings.layout == 1; } // Settings > Look > Layout > Halo
+    bool console() const { return m_settings.layout == 2; } // Ello: Settings > Look > Layout > Console
     float haloFade(int index) const; // Halo: the cards further from the middle fade
     // The Album's picture growing out of its square in the grid, and back (drawPicker, drawGalleryZoom).
     float m_galleryOpenAt = -10.f, m_galleryCloseAt = -10.f, m_galleryTexAt = -10.f;
