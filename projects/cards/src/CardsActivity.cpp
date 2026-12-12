@@ -4013,7 +4013,11 @@ void CardsActivity::drawLock(nxui::Renderer& r) {
         frost(r, screen, 0.f, nxui::Color(0.03f, 0.04f, 0.07f, 0.5f * a));
         r.drawGradientRect(screen, nxui::Color(0.f, 0.f, 0.f, 0.10f * a), nxui::Color(0.f, 0.f, 0.f, 0.55f * a));
     }
+#ifdef SWITCHU_MENU
     const float rise = (m_atBoot ? 44.f : 18.f) * (1.f - in); // Ello: at boot the clock rises further
+#else
+    const float rise = 18.f * (1.f - in);
+#endif
     if (m_settings.motion) { // Ello: the horizon breathes, and a glow sweeps up the screen as it unlocks
         const float breathe = 0.5f + 0.5f * std::sin(m_decoTime * 1.1f);
         r.drawGradientRect({0.f, 430.f, 1280.f, 290.f}, nxui::Color(0.f, 0.f, 0.f, 0.f), highlight((0.06f + 0.06f * breathe) * a));
