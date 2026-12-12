@@ -33,7 +33,7 @@ ello/package.sh . out/
 - **Updates**: the automatic homebrew update check at start is off (Homebrew updates > Check again still works);
   the Ello/HomeNX updater checks only on request and points at `elloexe/switchtheme` releases tagged `latest`.
 - **Look**: new accent "Ello Blue" (0,120,255 with a 0,200,255 cursor glow) as the default; Dark glass;
-  wallpaper `config/CardsNX/backgrounds/Ello Horizon.jpg`; lock screen on, picture `Ello Logo.jpg`; the card
+  wallpaper `config/CardsNX/backgrounds/Ello Horizon.jpg`; lock screen on, picture `Ello Lock.jpg` (the logo above the clock); the card
   HOME screen is used when `config/CardsNX/frontend.txt` is absent.
 - **Name**: "Ello" in the app title, About (with "Based on CardsNX by ad3333m", GPL-3.0 and the source link) and
   the main screens; Ello icon.

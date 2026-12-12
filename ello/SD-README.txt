@@ -27,5 +27,5 @@ WHAT IS DIFFERENT FROM CARDSNX
     checks when you press it, against the Ello fork (not upstream).
   - Discord, YouTube Music and SteamGridDB stay opt-in, as before.
   - Look: glass style, Dark glass, "Ello Blue" highlight, the
-    "Ello Horizon" wallpaper, and the lock screen on with "Ello Logo".
+    "Ello Horizon" wallpaper, and the lock screen on with "Ello Lock".
     Change any of it in Settings > Look / Lock screen.
