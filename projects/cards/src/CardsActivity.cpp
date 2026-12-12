@@ -1541,7 +1541,7 @@ void CardsActivity::worker(int index) {
         const std::string shown =
             (job.what == kCard || job.what == kBackground || job.what == kIcon) && job.game.action.empty()
                 ? shownPath(job.game.id, std::string(job.what == kCard ? (m_boxArt.load() ? "c1" : "c0")
-                                             : job.what == kIcon ? (m_titleArt ? "it" : "ip") : "b")
+                                             : job.what == kIcon ? (m_titleArt ? "it" : "ip") : "b2") // (Ello b2: kept 720 tall)
                                              + (key.empty() ? "" : "k") + "." + std::to_string(shownW))
                 : std::string();
         // A cover's very small copy: on the SD card (read for every card at once when HOME
@@ -1593,7 +1593,8 @@ void CardsActivity::worker(int index) {
                                : job.what == kCard ? static_cast<int>(300.f * m_pictureScale) // drawn ~250 wide
                                : done.kind == ArtKind::Icon ? 32
                                                             : 1280;
-                if (job.what == kBackground || job.what == kLaunch) scaleDown(done.rgba, w, h, maxW);
+                if (job.what == kBackground || job.what == kLaunch) // (Ello: kept 720 tall: a wide 1920x620 hero
+                    scaleDown(done.rgba, w, h, h > 0 ? std::max(maxW, (w * 720 + h - 1) / h) : maxW); // made 1280x413 was stretched 1.8x: the pixels)
                 else if (job.what == kCard && done.kind == ArtKind::Icon) // an app's icon, on glass ~150 wide: a
                     scaleDown(done.rgba, w, h, static_cast<int>(160.f * m_pictureScale)); // 256 one took 4x the memory
                 else shrink(done.rgba, w, h, maxW);
@@ -11700,8 +11701,49 @@ void CardsActivity::drawBackground(nxui::Renderer& r) {
     const float zoom = (motion ? 1.06f + 0.03f * std::sin(m_decoTime * 0.11f) : 1.04f) + lean;
     const float panX = motion ? 0.25f * std::sin(m_decoTime * 0.07f) : 0.f;
     const float panY = motion ? 0.2f * std::cos(m_decoTime * 0.05f) : 0.f;
-    const bool wall = m_wallTex && m_wallTex->valid() && !(console() && !m3()); // (Ello Console: the game's art, always)
-    if (wall) { // Settings > Look > Background: one picture for everything
+    const bool con = console() && !m3();
+    const bool wall = m_wallTex && m_wallTex->valid() && !con; // (Ello Console: the game's art, always)
+    if (con) { // Ello Console: only real full-size art is shown; a small cover or icon stretched to the screen was the pixels
+        auto sharpOf = [&](std::uint64_t id) -> const nxui::Texture* {
+            auto it = m_art.find(id);
+            if (it == m_art.end() || !it->second.bg || !it->second.bg->valid() || it->second.bgKind != ArtKind::Banner) return nullptr;
+            return it->second.bg->height() >= 400 ? it->second.bg.get() : nullptr;
+        };
+        // The backdrop: deep navy, lit by the chosen game's own colour (it glides to the next one's).
+        auto seedOf = [&](std::uint64_t id) {
+            auto it = m_art.find(id);
+            return it != m_art.end() && it->second.seed.a > 0.f ? it->second.seed : nxui::Color(0.f, 0.47f, 1.f, 1.f);
+        };
+        const nxui::Color want = seedOf(m_bgId);
+        const float step = std::clamp((m_decoTime - m_conTintAt) * 2.5f, 0.f, 1.f);
+        m_conTintAt = m_decoTime;
+        if (m_conTint.a <= 0.f) m_conTint = want;
+        m_conTint = nxui::Color(m_conTint.r + (want.r - m_conTint.r) * step, m_conTint.g + (want.g - m_conTint.g) * step,
+                                m_conTint.b + (want.b - m_conTint.b) * step, 1.f);
+        const nxui::Color& t = m_conTint;
+        auto mix = [](const nxui::Color& a, const nxui::Color& b, float k) {
+            return nxui::Color(a.r + (b.r - a.r) * k, a.g + (b.g - a.g) * k, a.b + (b.b - a.b) * k, 1.f);
+        };
+        const nxui::Color deep(0.01f, 0.02f, 0.06f, 1.f), navy(0.03f, 0.07f, 0.18f, 1.f);
+        r.drawGradientRect(screen, mix(navy, t, 0.30f), mix(deep, t, 0.06f));
+        // Soft light, top right, drifting slowly: circles stacked faint, so no edge shows.
+        const float drift = motion ? std::sin(m_decoTime * 0.09f) : 0.f;
+        const nxui::Vec2 glowAt{930.f + 60.f * drift, 120.f + 30.f * std::cos(m_decoTime * 0.07f)};
+        const nxui::Color light = mix(t, nxui::Color(1.f, 1.f, 1.f, 1.f), 0.15f);
+        for (int i = 0; i < 18; ++i) {
+            const float k = static_cast<float>(i) / 17.f;
+            r.drawCircle(glowAt, 640.f - 560.f * k, light.withAlpha(0.022f), 64);
+        }
+        const nxui::Vec2 lowAt{180.f - 40.f * drift, 760.f};
+        for (int i = 0; i < 12; ++i)
+            r.drawCircle(lowAt, 520.f - 400.f * static_cast<float>(i) / 11.f, nxui::Color(0.f, 0.47f, 1.f, 0.018f), 64);
+        // Real art over it, still (no drift: drift is what upscaled it), fading as you move.
+        const float conZoom = 1.f + lean;
+        if (m_bgFade < 1.f)
+            if (const nxui::Texture* prev = sharpOf(m_bgPrevId)) drawCover(r, prev, screen, 0.f, kWhite.withAlpha(1.f - easeOut(m_bgFade)), 0.f, 0.f, conZoom);
+        if (const nxui::Texture* cur = sharpOf(m_bgId))
+            drawCover(r, cur, screen, 0.f, kWhite.withAlpha(easeOut(m_bgFade)), 0.f, 0.f, conZoom);
+    } else if (wall) { // Settings > Look > Background: one picture for everything
         drawCover(r, m_wallTex.get(), screen, 0.f, kWhite, 0.f, 0.f, zoom, panX, panY);
     } else {
         if (m_bgFade < 1.f)
@@ -11718,10 +11760,15 @@ void CardsActivity::drawBackground(nxui::Renderer& r) {
     // The haze over it (Settings > Background softness), and a little depth at the edges.
     const float haze = static_cast<float>(m_settings.haze) / 100.f
                      * (1.f - (m_leaving && (style == kZoom || style == kFlip) ? easeOut(m_leaveT * 2.f) : 0.f));
-    r.drawRect(screen, nxui::Color(0.05f, 0.10f, 0.24f, console() && !m3() ? haze * 0.55f : haze)); // Ello: navy haze (was grey-blue)
-    if (console() && !m3()) { // Ello Console: the art clear at the top right, darker under the details so they read
-        r.drawGradientRect({0.f, 300.f, 1280.f, 420.f}, nxui::Color(0.f, 0.f, 0.f, 0.f), nxui::Color(0.f, 0.f, 0.f, 0.62f));
-        r.drawGradientRect({0.f, 0.f, 1280.f, 140.f}, nxui::Color(0.f, 0.f, 0.f, 0.35f), nxui::Color(0.f, 0.f, 0.f, 0.f));
+    r.drawRect(screen, nxui::Color(0.05f, 0.10f, 0.24f, con ? haze * 0.35f : haze)); // Ello: navy haze (was grey-blue)
+    if (con) { // Ello Console: the art clear at the top right; darker to the left and below, where the details are
+        for (int i = 0; i < 40; ++i) { // (a sideways fade, in strips: the renderer's gradients go down)
+            const float k = 1.f - static_cast<float>(i) / 40.f;
+            r.drawRect({i * 18.f, 0.f, 18.f, 720.f}, nxui::Color(0.01f, 0.02f, 0.05f, 0.55f * k * k));
+        }
+        r.drawGradientRect({0.f, 280.f, 1280.f, 440.f}, nxui::Color(0.01f, 0.02f, 0.05f, 0.f), nxui::Color(0.01f, 0.02f, 0.05f, 0.80f));
+        r.drawGradientRect({0.f, 0.f, 1280.f, 150.f}, nxui::Color(0.f, 0.f, 0.f, 0.40f), nxui::Color(0.f, 0.f, 0.f, 0.f));
+        return; // (no wallpaper glow, no extra grey edges: kept clean)
     }
     if (motion && wall) { // Ello: the wallpaper's horizon breathes, slowly
         const float breathe = 0.5f + 0.5f * std::sin(m_decoTime * 0.6f);

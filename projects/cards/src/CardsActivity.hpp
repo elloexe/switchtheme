@@ -117,6 +117,8 @@ private:
         bool iconAgain = false; // its plain icon came while another title picture search ran: its own is asked again
         nxui::Color seed{0.f, 0.f, 0.f, 0.f}; // its main colour (Material 3's colours); a = 0: none yet
     };
+    nxui::Color m_conTint{0.f, 0.f, 0.f, 0.f}; // Ello Console: the backdrop's colour, gliding to the chosen game's
+    float m_conTintAt = 0.f;
     enum What { kCard, kBackground, kIcon, kLaunch }; // kLaunch: the art at full size, for the launch
     // The lists, read on a thread (HOME shows last time's at once).
     struct Lists {
