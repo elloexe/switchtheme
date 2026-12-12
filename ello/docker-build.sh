@@ -4,8 +4,9 @@ set -ex
 export HOMENX_BUILD=${HOMENX_BUILD:-1}
 if ! command -v xmake >/dev/null; then
   apt-get update -qq && apt-get -y -qq install curl gcc g++ zip unzip zstd cmake python3 git >/dev/null
-  curl -fsSL https://xmake.io/shget.text -o /tmp/xm.sh && bash /tmp/xm.sh dev || true
+  curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 https://xmake.io/shget.text -o /tmp/xm.sh && bash /tmp/xm.sh dev || true
   export PATH=$HOME/.local/bin:$PATH
+  command -v xmake >/dev/null || { echo "xmake could not be installed" >&2; exit 1; }
 fi
 export PATH=$HOME/.local/bin:$PATH
 export XMAKE_ROOT=y
