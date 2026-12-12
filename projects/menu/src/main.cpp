@@ -527,7 +527,7 @@ int main(int argc, char* argv[]) {
         // A CardsNX start that crashes is followed by a safe one; if that crashes too, HomeNX's
         // HOME until the console restarts, not a black screen that flickers for ever.
         // (The count is cleared once CardsNX has run a moment.)
-        bool useCards = !recovery && homeStyle.rfind("cards", 0) == 0;
+        bool useCards = !recovery && (homeStyle.empty() || homeStyle.rfind("cards", 0) == 0); // Ello: cards by default
         if (useCards) {
             const bool atBoot = startMode == switchu::smi::MenuStartMode::StartupBoot;
             std::error_code ec;

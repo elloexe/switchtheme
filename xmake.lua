@@ -278,8 +278,8 @@ target("SwitchU")
 
     if has_config("homebrew") then
         add_defines("SWITCHU_HOMEBREW")
-        set_values("switch.name",    "HomeNX")
-        set_values("switch.author",  "Adam (based on SwitchU by PoloNX)")
+        set_values("switch.name",    "Ello")
+        set_values("switch.author",  "Ello (based on CardsNX by ad3333m, SwitchU by PoloNX)")
         set_values("switch.icon",    "icon.jpg")
         set_values("switch.version", version)
         set_values("switch.romfs",   "romfs")
@@ -466,8 +466,8 @@ target("CardsNX")
         end
     end)
 
-    set_values("switch.name",    "CardsNX")
-    set_values("switch.author",  "Adam")
+    set_values("switch.name",    "Ello")
+    set_values("switch.author",  "Ello (based on CardsNX by ad3333m)")
     set_values("switch.version", version)
     set_values("switch.romfs",   "build/cards-romfs")
     set_values("switch.icon",    "projects/cards/icon.jpg")

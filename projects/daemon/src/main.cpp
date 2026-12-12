@@ -991,7 +991,7 @@ static Result launchPendingHomeMenu() {
         std::error_code closeEc;
         std::string frontend;
         std::getline(std::ifstream("sdmc:/config/CardsNX/frontend.txt"), frontend);
-        if (frontend.rfind("cards", 0) != 0
+        if (!frontend.empty() && frontend.rfind("cards", 0) != 0 // Ello: cards by default
             || std::filesystem::exists("sdmc:/config/CardsNX/homebrew_close_on_home", closeEc))
         {
             diag::begin("APP", "Close homebrew host on HOME BEGIN");

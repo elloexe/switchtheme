@@ -1189,45 +1189,10 @@ std::string makeBugReport(const std::string& info) {
     return out ? path : std::string();
 }
 
-long sendBugReport(const std::string& zipPath, const std::vector<std::pair<std::string, std::string>>& fields) {
-    std::ifstream in(zipPath, std::ios::binary | std::ios::ate);
-    const std::streamoff size = in ? static_cast<std::streamoff>(in.tellg()) : 0;
-    if (size <= 0 || size > (8 << 20)) return 413;
-    std::string zip(static_cast<size_t>(size), '\0');
-    in.seekg(0);
-    if (!in.read(zip.data(), size)) return 0;
-    if (!t_curl) t_curl = curl_easy_init();
-    CURL* c = t_curl;
-    if (!c) return 0;
-    curl_easy_reset(c);
-    curl_mime* form = curl_mime_init(c);
-    for (const auto& field : fields) {
-        curl_mimepart* part = curl_mime_addpart(form);
-        curl_mime_name(part, field.first.c_str());
-        curl_mime_data(part, field.second.c_str(), CURL_ZERO_TERMINATED);
-    }
-    curl_mimepart* file = curl_mime_addpart(form);
-    curl_mime_name(file, "report");
-    curl_mime_filename(file, "HomeNX-bug-report.zip");
-    curl_mime_type(file, "application/zip");
-    curl_mime_data(file, zip.data(), zip.size());
-    const std::string url = "https://homenx.pages.dev/api/report";
-    std::string out;
-    curl_easy_setopt(c, CURLOPT_URL, url.c_str());
-    curl_easy_setopt(c, CURLOPT_USERAGENT, "CardsNX");
-    curl_easy_setopt(c, CURLOPT_NOSIGNAL, 1L);
-    curl_easy_setopt(c, CURLOPT_CONNECTTIMEOUT, 10L);
-    curl_easy_setopt(c, CURLOPT_TIMEOUT, 60L);
-    curl_easy_setopt(c, CURLOPT_MIMEPOST, form);
-    curl_easy_setopt(c, CURLOPT_WRITEFUNCTION, toString);
-    curl_easy_setopt(c, CURLOPT_WRITEDATA, &out);
-    long status = 0;
-    const CURLcode rc = switchu::tls::perform(c, url, std::string(kAssets) + "certs/", [&out]() { out.clear(); });
-    if (rc == CURLE_OK) curl_easy_getinfo(c, CURLINFO_RESPONSE_CODE, &status);
-    else switchu::tls::noteFailure(url, rc, "sdmc:/config/CardsNX/net.log");
-    curl_mime_free(form);
-    curl_easy_reset(c); // (the form it pointed at is gone)
-    return status;
+// Ello: bug reports are never uploaded. makeBugReport() keeps the .zip on the SD card;
+// nothing here sends it anywhere (upstream posted it to homenx.pages.dev/api/report).
+long sendBugReport(const std::string&, const std::vector<std::pair<std::string, std::string>>&) {
+    return 0;
 }
 
 static_assert(sizeof(CapsAlbumFileId) == sizeof(AlbumShot::id));

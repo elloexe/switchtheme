@@ -121,11 +121,14 @@ void drawArc(nxui::Renderer& r, nxui::Vec2 c, float radius, float from, float to
     r.drawCircle(b, width * 0.5f, color, 16);
 }
 
-// "HomeNX" in a line about turning HOME on or off, as "CardsNX": NXToggle is CardsNX's now.
+// "HomeNX" and "CardsNX" in a line about turning HOME on or off, as "Ello" (Ello's build).
 std::string named(std::string s, bool cards = true) {
     if (!cards) return s;
-    for (size_t at = s.find("HomeNX"); at != std::string::npos; at = s.find("HomeNX", at + 7))
-        s.replace(at, 6, "CardsNX");
+    for (const char* old : {"HomeNX", "CardsNX"}) {
+        const size_t n = std::char_traits<char>::length(old);
+        for (size_t at = s.find(old); at != std::string::npos; at = s.find(old, at + 4))
+            s.replace(at, n, "Ello");
+    }
     return s;
 }
 

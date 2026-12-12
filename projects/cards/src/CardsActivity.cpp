@@ -123,13 +123,18 @@ constexpr int kSortCycle[] = {1, 3, 0, 2}; // The sort button, Settings > Home >
 struct Accent {
     const char* name;
     nxui::Color color;
+    nxui::Color glow = nxui::Color(0.f, 0.f, 0.f, 0.f); // the cursor's glow (alpha 0: the colour itself)
 };
 const Accent kAccents[] = {
     {"White", nxui::Color(1.f, 1.f, 1.f, 1.f)},      {"Blue", nxui::Color(0.36f, 0.68f, 1.f, 1.f)},
     {"Green", nxui::Color(0.30f, 0.86f, 0.47f, 1.f)}, {"Pink", nxui::Color(1.f, 0.46f, 0.72f, 1.f)},
     {"Orange", nxui::Color(1.f, 0.63f, 0.26f, 1.f)},  {"Purple", nxui::Color(0.72f, 0.55f, 1.f, 1.f)},
     {"Gold", nxui::Color(1.f, 0.84f, 0.36f, 1.f)},
+    // Ello Blue (Ello's default): RGB 0,120,255 focus with a cyan 0,200,255 glow. Last, so the
+    // indices of the colours above don't move for anyone's settings.json.
+    {"Ello Blue", nxui::Color(0.f, 120.f / 255.f, 1.f, 1.f), nxui::Color(0.f, 200.f / 255.f, 1.f, 1.f)},
 };
+static_assert(sizeof(kAccents) / sizeof(kAccents[0]) == 8, "Ello Blue is index 7 (Settings::accent default)");
 constexpr int kAccentCount = sizeof(kAccents) / sizeof(kAccents[0]);
 const char* const kGlassNames[] = {"Clear", "Frosted", "Dark"};
 const char* const kGameCardDisplayNames[] = {"Nothing", "Game in first position", "Title bar", "First position and title"};
@@ -1243,7 +1248,7 @@ void CardsActivity::applyTheme() {
     m_theme.panelHighlight = nxui::Color(1.f, 1.f, 1.f, 0.05f);
     m_theme.iconDefault = nxui::Color(1.f, 1.f, 1.f, 0.06f);
     m_theme.cursorNormal = accent(1.f);
-    m_theme.cursorGlow = accent(0.12f);
+    m_theme.cursorGlow = highlight(0.12f);
     m_theme.textPrimary = kWhite;
     m_theme.textSecondary = kMuted;
 }
@@ -1251,6 +1256,13 @@ void CardsActivity::applyTheme() {
 nxui::Color CardsActivity::accent(float a) const {
     if (m3() && m_m3Seed.a > 0.f) return m_m3.primary.withAlpha(a); // Material 3: from the chosen cover
     return kAccents[std::clamp(m_settings.accent, 0, kAccentCount - 1)].color.withAlpha(a);
+}
+
+// The cursor's glow: the accent's own glow colour when it has one (Ello Blue: cyan).
+nxui::Color CardsActivity::highlight(float a) const {
+    const Accent& ac = kAccents[std::clamp(m_settings.accent, 0, kAccentCount - 1)];
+    if (m3() && m_m3Seed.a > 0.f) return accent(a);
+    return ac.glow.a > 0.f ? ac.glow.withAlpha(a * 1.6f) : ac.color.withAlpha(a);
 }
 
 nxui::Color CardsActivity::glassTint(float a) const {
@@ -2673,7 +2685,7 @@ void CardsActivity::launchGame(const Game& g) {
             return;
         }
         comeBack();
-        say("Couldn't start it: update HomeNX, then try again.");
+        say("Couldn't start it: update Ello, then try again.");
     });
 #endif
 }
@@ -2764,7 +2776,7 @@ void CardsActivity::openNro(const std::string& path, bool applet) {
     });
 #else
     if (!envHasNextLoad()) {
-        say("Open CardsNX from HOME to start apps.");
+        say("Open Ello from HOME to start apps.");
         return;
     }
     leave(index, 0.85f, [this, path]() { // it replaces this app, as hbmenu starts it
@@ -2957,7 +2969,7 @@ void CardsActivity::openDiscord() {
         openNro(path);
         return;
     }
-    say("Get SwitchCord for Discord here, or make CardsNX your HOME in NXToggle.");
+    say("Get SwitchCord for Discord here, or make Ello your HOME in NXToggle.");
 #endif
 }
 
@@ -4323,7 +4335,7 @@ void CardsActivity::drawIntro(nxui::Renderer& r) {
                 if (k == 1) r.drawRoundedRectOutline({card.x - 4.f, card.y - 4.f, card.width + 8.f, card.height + 8.f}, hue.withAlpha(ca), 30.f, 4.f);
             }
             const float te = easeOut(m_introStepIn * 1.6f - 0.6f);
-            centred(m_fHead, "Welcome to CardsNX", 486.f + 30.f * (1.f - te), ink.withAlpha(te * a), 1.1f);
+            centred(m_fHead, "Welcome to Ello", 486.f + 30.f * (1.f - te), ink.withAlpha(te * a), 1.1f);
             centred(m_fBody, "Your games and apps, as cards. Here's a quick look around.", 540.f + 30.f * (1.f - te), quiet.withAlpha(te * a));
             break;
         }
@@ -7638,7 +7650,7 @@ void CardsActivity::openUsers() {
         m_audio.pause();
         const Result rc = pselShowUserCreator();
         m_audio.resume();
-        if (R_FAILED(rc)) say("Adding users works when CardsNX runs over a game.");
+        if (R_FAILED(rc)) say("Adding users works when Ello runs over a game.");
         else openUsers();
 #endif
     }));
@@ -8015,7 +8027,7 @@ void CardsActivity::buildSettings() {
         m_settings.music = !m_settings.music;
         m_audio.setMusic(homeMusic(), m_settings.musicVolume);
         save();
-    }, "HomeNX's HOME music"));
+    }, "Ello's HOME music"));
     sound.rows.push_back(slider("Music volume", [this]() { return m_settings.musicVolume; }, [this, save](int v) {
         m_settings.musicVolume = v;
         m_audio.setMusic(homeMusic(), v);
@@ -8258,7 +8270,7 @@ void CardsActivity::buildSettings() {
         m_settings.language = at == 0 ? std::string() : all[at - 1].first;
         setLanguage(m_settings.language);
         m_settings.save();
-    }, "CardsNX's words. Same as the console: the one in System Settings"));
+    }, "Ello's words. Same as the console: the one in System Settings"));
 #ifdef SWITCHU_MENU
     // Changed by the daemon, as HomeNX's Settings does it: HOME's own changes didn't stick.
     m_autoClock = autoClock();
@@ -8406,9 +8418,9 @@ void CardsActivity::buildSettings() {
     m_updateInstalled = switchu::manager::ReleaseUpdater::installedVersion(); // (a file: not every frame)
     updates.rows.push_back(info("Installed", [this]() { return m_updateInstalled; }));
 #else
-    updates.rows.push_back(info("CardsNX", []() { return shownVersion(); }));
+    updates.rows.push_back(info("Ello", []() { return shownVersion(); }));
 #endif
-    MenuItem upd = action("HomeNX updates", [this]() {
+    MenuItem upd = action("Ello updates", [this]() {
 #ifdef SWITCHU_MENU
         if (static_cast<Update>(m_update.load()) == Update::Idle) runUpdate();
         openTask(Task::Update);
@@ -8417,7 +8429,7 @@ void CardsActivity::buildSettings() {
 #endif
     });
     upd.value = [this]() { return updateRowLabel(); };
-    upd.detail = "Downloads the newest HomeNX and CardsNX";
+    upd.detail = "Only when you ask: checks the Ello fork's GitHub releases";
     updates.rows.push_back(std::move(upd));
     MenuItem log = action("Update log", [this]() { openUpdateLog(); });
     log.detail = "What changed in each update";
@@ -8445,15 +8457,18 @@ void CardsActivity::buildSettings() {
     m_sheet.push_back(std::move(updates));
 
     Section about{"About", "dots", {}};
-    about.rows.push_back(info("CardsNX", []() { return shownVersion(); }));
+    about.rows.push_back(info("Ello", []() { return shownVersion(); }));
+    about.rows.push_back(info("Based on", []() { return std::string("CardsNX by ad3333m"); }));
+    about.rows.push_back(info("License", []() { return std::string("GPL-3.0, no warranty"); }));
+    about.rows.push_back(info("Source", []() { return std::string("github.com/elloexe/switchtheme"); }));
     about.rows.push_back(info("System version", [this]() { return m_console.firmware.empty() ? std::string("-") : m_console.firmware; }));
     about.rows.push_back(info("Atmosphere", [this]() { return m_console.atmosphere.empty() ? std::string("-") : m_console.atmosphere; }));
     about.rows.push_back(info("Games", [this]() { return std::to_string(m_pages[kGames].size()); }));
     about.rows.push_back(info("Homebrew", [this]() { return std::to_string(m_pages[kHomebrew].size()); }));
     about.rows.push_back(info("Free on the SD card", [this]() { return m_free; }));
-    about.rows.push_back(info("Terms, privacy, licenses", []() { return std::string("homenx.pages.dev/legal"); }));
+    about.rows.push_back(info("Upstream terms and licenses", []() { return std::string("github.com/ad3333m/CardsNX"); }));
     MenuItem report = action("Make a bug report", [this]() { openBugReport(); });
-    report.detail = "The logs go to the HomeNX Discord's #log-reports, with your note";
+    report.detail = "Saves your logs as HomeNX-bug-report.zip on the SD card (nothing is sent)";
     about.rows.push_back(std::move(report));
     about.rows.push_back(action("Show the intro again", [this]() {
         m_sheetOpen = false;
@@ -8475,7 +8490,7 @@ void CardsActivity::buildSettings() {
         m_settings.save();
     }, "config/CardsNX/perf.log: slow frames and start-up times"));
 #ifndef SWITCHU_MENU
-    about.rows.push_back(action("Close CardsNX", [this]() {
+    about.rows.push_back(action("Close Ello", [this]() {
         m_settings.save();
         app().requestExit();
     }));
@@ -9221,7 +9236,7 @@ CardsActivity::TaskView CardsActivity::taskView() {
             break;
 #ifdef SWITCHU_MENU
         case Task::Update: {
-            v.title = "HomeNX updates";
+            v.title = "Ello updates";
             v.icon = "download";
             std::string version, error;
             std::uint64_t size = 0;
@@ -10330,7 +10345,7 @@ void CardsActivity::onUpdate(float dt) {
         startLogEnd();
         if (g_safeStart && !std::filesystem::exists(kCardsSafe, ec)) { // (said once a boot)
             std::ofstream(kCardsSafe) << '1';
-            notifyCard("CardsNX started in safe mode", "It crashed while starting. Music and online pictures are off until the console restarts.", "news");
+            notifyCard("Ello started in safe mode", "It crashed while starting. Music and online pictures are off until the console restarts.", "news");
         }
     }
     if (m_reopenSec >= 0) { // back from Nintendo's screen: Settings as it was, at once
@@ -10351,7 +10366,7 @@ void CardsActivity::onUpdate(float dt) {
     }
     if (m_reportJob.valid() && m_reportJob.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
         const long status = m_reportJob.get();
-        say(status == 200   ? "Sent. Thank you! The HomeNX team sees it in #log-reports."
+        say(status == 200   ? "Saved on the SD card."
             : status == 429 ? "One report a minute: try again in a moment."
                             : "It couldn't be sent. It's on the SD card: HomeNX-bug-report.zip");
     }
@@ -10679,8 +10694,8 @@ void CardsActivity::onUpdate(float dt) {
     }
     perfMark("lists");
 
-    // Homebrew updates: the saved list at once; asked again a little after start.
-    if (!m_updatesChecked && m_netReady && m_time > 20.f) {
+    // Homebrew updates: Ello never asks GitHub by itself (Settings > Homebrew updates > Check again does).
+    if (!m_updatesChecked && false) {
         m_updatesChecked = true;
         checkHomebrewUpdates(false);
     }
@@ -11102,8 +11117,8 @@ void CardsActivity::onUpdate(float dt) {
         const int now = m_update.load();
         if (now != lastUpdate) {
             if (lastUpdate >= 0) {
-                if (now == static_cast<int>(Update::Installed)) say("HomeNX is updated. Restart to finish.");
-                else if (now == static_cast<int>(Update::UpToDate)) say("HomeNX is up to date.");
+                if (now == static_cast<int>(Update::Installed)) say("Ello is updated. Restart to finish.");
+                else if (now == static_cast<int>(Update::UpToDate)) say("Ello is up to date.");
                 else if (now == static_cast<int>(Update::Available)) say("An update is ready: choose Install.");
                 else if (now == static_cast<int>(Update::Failed)) {
                     std::lock_guard<std::mutex> lk(m_mu);
@@ -13961,20 +13976,16 @@ void CardsActivity::openFirstSetup() {
             for (const MenuItem& row : s.rows)
                 if (row.kind != MenuItem::Header && row.label == label && items.size() < 8) items.push_back(row);
     items.push_back(action("Done", []() {}));
-    openMenu("Set up CardsNX", std::move(items));
+    openMenu("Set up Ello", std::move(items));
 }
 
 // The bug report: the logs, the console's versions, the Switch user's name and the Discord one,
 // sent to #log-reports (with a note), or only kept on the SD card. It says what goes, first.
 void CardsActivity::openBugReport() {
+    // Ello: reports are only saved on the SD card; nothing is sent.
     openMenu("Make a bug report", {
-        info("Sends your logs, Switch user and Discord name", nullptr),
-        action("Write what went wrong, then send", [this]() {
-            askText("What went wrong?", "A few words help a lot", "", 500,
-                    [this](const std::string& note) { makeAndSendReport(note, true); });
-        }),
-        action("Send without a note", [this]() { makeAndSendReport("", true); }),
-        action("Only save it on the SD card", [this]() { makeAndSendReport("", false); }),
+        info("Saved on the SD card only: nothing is sent", nullptr),
+        action("Save it on the SD card", [this]() { makeAndSendReport("", false); }),
     });
 }
 
@@ -13994,7 +14005,7 @@ void CardsActivity::makeAndSendReport(const std::string& note, bool send) {
 #else
     const std::string home = "homebrew app";
 #endif
-    const std::string info = "CardsNX build " + std::string(HOMENX_BUILD) + "\nRunning as " + home + "\nSystem " + m_console.firmware
+    const std::string info = "Ello build " + std::string(HOMENX_BUILD) + "\nRunning as " + home + "\nSystem " + m_console.firmware
                              + "\nAtmosphere " + m_console.atmosphere + "\nSwitch user " + switchUser + "\nDiscord " + discordUser
                              + "\nLanguage " + (m_settings.language.empty() ? std::string("console's") : m_settings.language)
                              + "\nGames " + std::to_string(m_pages[kGames].size()) + ", homebrew "
@@ -14005,21 +14016,8 @@ void CardsActivity::makeAndSendReport(const std::string& note, bool send) {
         say("The bug report couldn't be written.");
         return;
     }
-    if (!send) {
-        say("Bug report saved: HomeNX-bug-report.zip on the SD card. Attach it to your GitHub issue.");
-        return;
-    }
-    const std::vector<std::pair<std::string, std::string>> fields = {
-        {"build", HOMENX_BUILD}, {"home", home}, {"firmware", m_console.firmware}, {"atmosphere", m_console.atmosphere},
-        {"switch_user", switchUser}, {"discord_user", discordUser}, {"note", note},
-    };
-    m_reportJob = std::async(std::launch::async, [path, fields]() {
-        offScreenCore();
-        const long status = sendBugReport(path, fields);
-        threadDone();
-        return status;
-    });
-    say("Sending the bug report...");
+    (void)send; // Ello: never uploaded (the upstream upload is removed)
+    say("Bug report saved: HomeNX-bug-report.zip on the SD card.");
 }
 
 std::string CardsActivity::pageName(int page) const {

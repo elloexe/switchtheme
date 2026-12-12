@@ -16,9 +16,13 @@ namespace switchu::lockpicture {
 
 inline constexpr const char* kPath = "sdmc:/config/CardsNX/lock_picture.txt";
 
+inline constexpr const char* kElloDefault = "sdmc:/config/CardsNX/backgrounds/Ello Logo.jpg";
+
 inline std::string get() {
+    std::ifstream in(kPath);
+    if (!in) return kElloDefault; // Ello: its logo picture until one is chosen
     std::string picture;
-    std::getline(std::ifstream(kPath), picture);
+    std::getline(in, picture);
     return picture;
 }
 

@@ -2959,34 +2959,8 @@ void WiiUMenuApp::evaluateAutoTheme(bool force) {
 }
 
 void WiiUMenuApp::maybeFetchGeoLocation() {
-    if (!m_autoTheme.needsGeoLocation() || m_geoFetchInFlight)
-        return;
-
-    m_geoFetchInFlight = true;
-    m_geoFetchResult = std::make_shared<GeoFetchResult>();
-    DebugLog::log("[auto-theme][geo] starting IP geolocation lookup");
-    auto result = m_geoFetchResult;
-    m_geoFetchFuture = m_threadPool.submit([result]() {
-        try {
-            // The Switch has no GPS; approximate the position from the public IP.
-            const std::string body = themeshop::http::getText(
-                "http://ip-api.com/json/?fields=status,message,lat,lon,city");
-            const auto j = nlohmann::json::parse(body);
-            if (j.value("status", std::string()) == "success") {
-                result->lat = j.value("lat", 0.0);
-                result->lon = j.value("lon", 0.0);
-                result->city = j.value("city", std::string());
-                result->ok = true;
-            } else {
-                DebugLog::log("[auto-theme][geo] api status not success: %s",
-                              j.value("message", std::string("?")).c_str());
-            }
-        } catch (const std::exception& ex) {
-            DebugLog::log("[auto-theme][geo] lookup failed: %s", ex.what());
-        } catch (...) {
-            DebugLog::log("[auto-theme][geo] lookup failed: unknown error");
-        }
-    });
+    // Ello: no IP geolocation (upstream asked ip-api.com for the console's position).
+    // Sunrise/sunset auto-theme keeps working only with a location the user sets.
 }
 
 void WiiUMenuApp::pollGeoLocationFetch() {

@@ -1223,36 +1223,11 @@ namespace {
 
 constexpr const char* kWeatherCache = "sdmc:/config/CardsNX/weather.json";
 
-// Where the console is (from its IP: the Switch has no GPS), then that
-// place's weather from Open-Meteo, in °F where that's what people use.
+// Ello: no weather lookup. Upstream located the console from its public IP (ip-api.com)
+// and asked Open-Meteo for that place; both requests are removed, so the widget stays empty.
 switchu::widgets::WeatherNow fetchWeather() {
     switchu::widgets::WeatherNow w;
     w.loading = false;
-    try {
-        const auto where = nlohmann::json::parse(
-            themeshop::http::getText("http://ip-api.com/json/?fields=status,lat,lon,city,countryCode"));
-        if (where.value("status", std::string()) != "success") return w;
-        const std::string country = where.value("countryCode", std::string());
-        w.fahrenheit = country == "US" || country == "LR" || country == "MM" || country == "BS" || country == "KY";
-        w.city = where.value("city", std::string());
-        char url[360];
-        std::snprintf(url, sizeof(url),
-                      "https://api.open-meteo.com/v1/forecast?latitude=%.3f&longitude=%.3f"
-                      "&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min"
-                      "&forecast_days=1&timezone=auto%s",
-                      where.value("lat", 0.0), where.value("lon", 0.0),
-                      w.fahrenheit ? "&temperature_unit=fahrenheit" : "");
-        const auto j = nlohmann::json::parse(themeshop::http::getText(url));
-        const auto& now = j.at("current");
-        w.temp = (int)std::lround(now.value("temperature_2m", 0.0));
-        w.code = now.value("weather_code", 0);
-        w.day = now.value("is_day", 1) != 0;
-        w.high = (int)std::lround(j.at("daily").at("temperature_2m_max").at(0).get<double>());
-        w.low = (int)std::lround(j.at("daily").at("temperature_2m_min").at(0).get<double>());
-        w.valid = true;
-    } catch (const std::exception& ex) {
-        DebugLog::log("[weather] failed: %s", ex.what());
-    }
     return w;
 }
 

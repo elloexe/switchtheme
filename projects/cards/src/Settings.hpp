@@ -49,7 +49,7 @@ struct Settings {
     bool musicInGames = true; // YouTube Music keeps playing when a game starts (Settings > Sound)
     bool sounds = true;
     int soundVolume = 80;     // 0..100
-    bool players = true;      // Nextendo's green dots
+    bool players = false;     // Nextendo's green dots (Ello: off by default, no nextendo.network requests)
     bool motion = true;       // animations (off: things move straight to place)
     bool bgMotion = true;     // the background art drifts
     int startPage = 0;        // (old: the page order's first is where it opens now)
@@ -58,8 +58,8 @@ struct Settings {
     int sort = 1;             // 0 last played, 1 title, 2 most played, 3 my order (Plus > Move)
     int haze = 45;            // how much the background art is softened, 0..80
     bool boxArt = true;       // box covers on cards (off: the eShop banner)
-    int accent = 0;           // the focus colour (see kAccents)
-    int glass = 1;            // 0 clear, 1 frosted, 2 dark
+    int accent = 7;           // the focus colour (see kAccents; Ello: 7 = Ello Blue)
+    int glass = 2;            // 0 clear, 1 frosted, 2 dark (Ello: dark)
     int layout = 0;           // 0 the row, 1 Halo: the chosen game in the middle (Settings > Look > Layout)
     int style = 0;            // 0 the glass look, 1 Material 3, 2 Soft, 3 Snow (Settings > Look > Style)
     int gameCardDisplay = 0;
@@ -80,7 +80,7 @@ struct Settings {
     int titles = -1;            // the installed titles then (installedTitleCount)
     bool askUser = false;       // starting a game asks who's playing, as Nintendo's HOME does
     std::string panelApp = "news"; // the panel's right button: "news", "" nothing, else a card's id (hex)
-    bool lockScreen = false;    // a lock screen when the console wakes
+    bool lockScreen = true;     // a lock screen when the console wakes (Ello: on)
     bool lockMusic = false;     // the menu's music keeps playing on the lock screen
     bool keepHomebrew = true;   // HOME leaves a homebrew app open to resume, as a game (off: HOME closes it)
     std::string hbPath, hbHost; // the homebrew app left open and the game it runs as (HOME only)
@@ -91,7 +91,7 @@ struct Settings {
     long long picturesAt = 0;   // when every game's pictures were last made sure of (seconds)
     long long achSeenAt = 0;    // the newest achievement HOME has said (seconds; 0: none said yet)
     bool introDone = false;     // the first-time intro was shown
-    std::string wallpaper;      // one picture behind everything ("" = each game's art)
+    std::string wallpaper = "sdmc:/config/CardsNX/backgrounds/Ello Horizon.jpg"; // one picture behind everything ("" = each game's art)
     std::map<std::string, std::string> names; // + > Rename: by title ID (hex) or .nro path
     std::vector<std::string> sheetOrder; // Settings' tabs by name, in his order (new ones after)
     std::string user;         // who games start as (hex), "" = the last one who played

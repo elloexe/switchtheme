@@ -714,6 +714,7 @@ private:
     bool cardRect(int index, nxui::Rect& card, float& chosen);
     const nxui::Texture* gameIconTexture();
     nxui::Color accent(float a = 1.f) const;
+    nxui::Color highlight(float a = 1.f) const; // Ello: the cursor glow
     nxui::Color glassTint(float a = 1.f) const;
     bool isRunning(std::uint64_t id) const;
     std::uint64_t runningId() const;
