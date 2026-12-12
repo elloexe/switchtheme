@@ -321,8 +321,26 @@ struct ConsoleSettings {
     bool proWired = false, autoBrightness = false;
     int handheldSleep = 1, tvSleep = 1;  // the system's plans, 0..5 (5 = never)
     std::string firmware, atmosphere;
+    std::string mmc;                     // Ello: "emuMMC" or "sysMMC" (Atmosphère's emuMMC type), "" unknown
 };
 ConsoleSettings readConsoleSettings();
+// Ello: the console's System info, as Nintendo's System Settings > System shows it.
+struct SystemInfo {
+    std::string serial, nickname, region;
+};
+SystemInfo readSystemInfo();
+// Ello: are Nintendo's servers blocked? Each name is looked up through the console's DNS (and
+// Atmosphère's DNS MITM / hosts file, or a blocking DNS such as 90DNS); nothing connects to them.
+struct ServerCheck {
+    std::string host, what;
+    int state = 2; // 0 blocked (127.x / 0.0.0.0 / 90DNS), 1 reachable, 2 no answer
+};
+struct NintendoCheck {
+    bool online = false;         // a name outside Nintendo resolved (else the test can't tell)
+    std::vector<ServerCheck> servers;
+    std::string hostsFile;       // Atmosphère's hosts file in use ("" none)
+};
+NintendoCheck checkNintendoServers();
 // Which network the console loads, as Nextendo's Prelude decides it: 1 Nextendo
 // (Atmosphère's hosts file in use sends Nintendo's servers to Nextendo's), 0 Nintendo.
 int nextendoMode();

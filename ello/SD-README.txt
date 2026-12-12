@@ -29,3 +29,7 @@ WHAT IS DIFFERENT FROM CARDSNX
   - Look: glass style, Dark glass, "Ello Blue" highlight, the
     "Ello Horizon" wallpaper, and the lock screen on with "Ello Lock".
     Change any of it in Settings > Look / Lock screen.
+  - A System page (Nintendo page > System): console info, emuMMC or
+    sysMMC, and a test that shows whether Nintendo's servers are blocked.
+    Nintendo's own System Settings (system update, data management)
+    only runs in the stock HOME: turn Ello off in NXToggle for that.

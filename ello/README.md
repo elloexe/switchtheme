@@ -37,3 +37,12 @@ ello/package.sh . out/
   HOME screen is used when `config/CardsNX/frontend.txt` is absent.
 - **Name**: "Ello" in the app title, About (with "Based on CardsNX by ad3333m", GPL-3.0 and the source link) and
   the main screens; Ello icon.
+- **System page**: a "System" tile on the Nintendo page opens Settings > System: console name, system version,
+  Atmosphère, emuMMC or sysMMC, serial, region, battery, temperature, network, storage, time since start, and a
+  **Nintendo servers** test (DNS lookups of Nintendo's hosts through Atmosphère's DNS MITM/hosts file; nothing
+  connects to Nintendo). Nintendo's own System Settings only exists inside the stock HOME.
+- **Look**: navy-tinted glass and background haze, faintly cyan glass edges, a cyan halo round the chosen card and a
+  brighter cursor glow.
+- **Animations**: Card zoom (with a fading blue edge) is the default launch animation; the card row moves on a
+  spring; the lock screen's clock rises further at boot, its horizon breathes and a glow sweeps up on unlock;
+  the HOME wallpaper's horizon breathes slowly.

@@ -1985,6 +1985,7 @@ std::vector<Game> listSystem() {
         {"mii", "Mii Maker", "Make your Miis"},
         {"friends", "Friends", "Your friend list"},
         {"browser", "Browser", "BrowseNX"},
+        {"system", "System", "Console info, emuMMC, Nintendo servers"}, // Ello
         {"settings", "Settings", "Look, sound, updates"},
     };
     std::vector<Game> out;
@@ -2225,9 +2226,92 @@ ConsoleSettings readConsoleSettings() {
                           unsigned(v >> 40 & 0xFF));
             s.atmosphere = buf;
         }
+        if (R_SUCCEEDED(splGetConfig(static_cast<SplConfigItem>(65007), &v))) // Atmosphère's emuMMC type: 0 none
+            s.mmc = v != 0 ? "emuMMC" : "sysMMC";
         splExit();
     }
     return s;
+}
+
+SystemInfo readSystemInfo() {
+    SystemInfo s;
+    if (R_SUCCEEDED(setsysInitialize())) {
+        SetSysSerialNumber serial{};
+        if (R_SUCCEEDED(setsysGetSerialNumber(&serial))) s.serial = serial.number;
+        SetSysDeviceNickName name{};
+        if (R_SUCCEEDED(setsysGetDeviceNickname(&name))) s.nickname = name.nickname;
+        setsysExit();
+    }
+    if (R_SUCCEEDED(setInitialize())) {
+        SetRegion region = SetRegion_USA;
+        if (R_SUCCEEDED(setGetRegionCode(&region))) {
+            static const char* const kRegions[] = {"Japan", "Americas", "Europe", "Australia / NZ", "Hong Kong / Taiwan / Korea", "China"};
+            s.region = static_cast<unsigned>(region) < 6 ? kRegions[region] : "Other";
+        }
+        setExit();
+    }
+    return s;
+}
+
+namespace {
+// 0 blocked, 1 reachable, 2 no answer.
+int lookUp(const char* host) {
+    addrinfo hints{};
+    hints.ai_family = AF_INET;
+    hints.ai_socktype = SOCK_STREAM;
+    addrinfo* res = nullptr;
+    if (getaddrinfo(host, "443", &hints, &res) != 0 || !res) return 2;
+    int state = 0;
+    for (addrinfo* a = res; a; a = a->ai_next) {
+        const auto* in = reinterpret_cast<const sockaddr_in*>(a->ai_addr);
+        const std::uint32_t ip = ntohl(in->sin_addr.s_addr);
+        const bool loop = (ip >> 24) == 127 || ip == 0;
+        const bool dns90 = ip == 0x5FD895CDu /*95.216.149.205*/ || ip == 0xA3AC8DDBu /*163.172.141.219*/;
+        if (!loop && !dns90) state = 1;
+    }
+    freeaddrinfo(res);
+    return state;
+}
+} // namespace
+
+NintendoCheck checkNintendoServers() {
+    NintendoCheck c;
+    c.online = lookUp("github.com") == 1;
+    static const std::pair<const char*, const char*> kServers[] = {
+        {"conntest.nintendowifi.net", "Connection test"},
+        {"ctest.cdn.nintendo.net", "Connection test (CDN)"},
+        {"dauth-lp1.ndas.srv.nintendo.net", "Device sign-in"},
+        {"aauth-lp1.ndas.srv.nintendo.net", "Game sign-in"},
+        {"accounts.nintendo.com", "Nintendo Account"},
+        {"api.accounts.nintendo.com", "Nintendo Account API"},
+        {"atum.hac.lp1.d4c.nintendo.net", "Downloads"},
+        {"sun.hac.lp1.d4c.nintendo.net", "System updates"},
+        {"bugyo.hac.lp1.eshop.nintendo.net", "eShop"},
+        {"receive-lp1.dg.srv.nintendo.net", "Telemetry"},
+        {"receive-lp1.er.srv.nintendo.net", "Error reports"},
+        {"api.hac.lp1.npns.srv.nintendo.net", "Notifications"},
+    };
+    for (const auto& [host, what] : kServers) {
+        ServerCheck s;
+        s.host = host;
+        s.what = what;
+        s.state = lookUp(host);
+        c.servers.push_back(std::move(s));
+    }
+    bool emu = false;
+    if (R_SUCCEEDED(splInitialize())) {
+        u64 v = 0;
+        if (R_SUCCEEDED(splGetConfig(static_cast<SplConfigItem>(65007), &v))) emu = v != 0;
+        splExit();
+    }
+    std::error_code ec;
+    for (const char* f : {emu ? "sdmc:/atmosphere/hosts/emummc.txt" : "sdmc:/atmosphere/hosts/sysmmc.txt",
+                          "sdmc:/atmosphere/hosts/default.txt"})
+        if (std::filesystem::exists(f, ec)) {
+            c.hostsFile = std::string(f).substr(5); // (without "sdmc:")
+            break;
+        }
+    return c;
 }
 
 int nextendoMode() {

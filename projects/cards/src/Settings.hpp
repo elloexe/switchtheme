@@ -66,7 +66,7 @@ struct Settings {
     int gameCardIcons = 0;
     bool showInsertedGameCardIcon() const { return gameCardIcons >= 1; }
     bool showRequiredGameCardIcon() const { return gameCardIcons == 2; }
-    int launchStyle = 0;      // starting a game: 0 simple fade, 1 splash, 2 card zoom, 3 card flip, 4 dive in, 5 off
+    int launchStyle = 2;      // starting a game: 0 simple fade, 1 splash, 2 card zoom, 3 card flip, 4 dive in, 5 off (Ello: card zoom)
     bool clock24 = true;
     bool showFree = true;     // free space in the status pill
     bool showTemp = true;     // the chip's temperature in the status pill (red and said when hot)

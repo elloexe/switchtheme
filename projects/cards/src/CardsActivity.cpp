@@ -97,7 +97,7 @@ constexpr float kNewsListW = 300.f, kNewsRowH = 72.f, kNewsTextX = 482.f, kNewsT
 
 const nxui::Color kWhite(1.f, 1.f, 1.f, 1.f);
 const nxui::Color kMuted(1.f, 1.f, 1.f, 0.82f);
-const nxui::Color kGlassEdge(1.f, 1.f, 1.f, 0.20f);
+const nxui::Color kGlassEdge(0.72f, 0.88f, 1.f, 0.22f); // Ello: a cool, faintly cyan edge
 const nxui::Color kGreen(0.204f, 0.78f, 0.349f, 1.f); // #34C759
 const nxui::Color kRed(1.f, 0.231f, 0.188f, 1.f);     // #FF3B30
 
@@ -475,6 +475,15 @@ void drawSegment(nxui::Renderer& r, const nxui::Rect& b, const nxui::Color& c, b
 void cardRing(nxui::Renderer& r, const nxui::Rect& card, const nxui::Color& c, bool m3) {
     if (m3) r.drawRoundedRectOutline({card.x - 4.f, card.y - 4.f, card.width + 8.f, card.height + 8.f}, c, kCardRadius + 4.f, 4.f);
     else r.drawRoundedRectOutline(card, c, kCardRadius, 3.5f);
+}
+
+// Ello: a soft halo just outside the ring, fading out over ~16 px (the horizon's glow).
+void cardGlow(nxui::Renderer& r, const nxui::Rect& card, const nxui::Color& c) {
+    for (int i = 1; i <= 6; ++i) {
+        const float e = 2.6f * static_cast<float>(i), f = 1.f - static_cast<float>(i) / 7.f;
+        r.drawRoundedRectOutline({card.x - e, card.y - e, card.width + 2.f * e, card.height + 2.f * e},
+                                 c.withAlpha(c.a * 0.42f * f * f), kCardRadius + e, 3.f);
+    }
 }
 
 // A glass card's picture in the square where its icon goes: an icon fills it;
@@ -1248,7 +1257,7 @@ void CardsActivity::applyTheme() {
     m_theme.panelHighlight = nxui::Color(1.f, 1.f, 1.f, 0.05f);
     m_theme.iconDefault = nxui::Color(1.f, 1.f, 1.f, 0.06f);
     m_theme.cursorNormal = accent(1.f);
-    m_theme.cursorGlow = highlight(0.12f);
+    m_theme.cursorGlow = highlight(0.22f); // Ello: a brighter glow round the cursor
     m_theme.textPrimary = kWhite;
     m_theme.textSecondary = kMuted;
 }
@@ -1262,14 +1271,15 @@ nxui::Color CardsActivity::accent(float a) const {
 nxui::Color CardsActivity::highlight(float a) const {
     const Accent& ac = kAccents[std::clamp(m_settings.accent, 0, kAccentCount - 1)];
     if (m3() && m_m3Seed.a > 0.f) return accent(a);
-    return ac.glow.a > 0.f ? ac.glow.withAlpha(a * 1.6f) : ac.color.withAlpha(a);
+    return ac.glow.a > 0.f ? ac.glow.withAlpha(std::min(1.f, a * 1.6f)) : ac.color.withAlpha(a);
 }
 
 nxui::Color CardsActivity::glassTint(float a) const {
     switch (m_settings.glass) {
-        case 0: return nxui::Color(0.20f, 0.23f, 0.30f, 0.16f * a);
-        case 2: return nxui::Color(0.05f, 0.06f, 0.09f, 0.55f * a);
-        default: return nxui::Color(0.17f, 0.20f, 0.27f, 0.30f * a);
+        // Ello: each glass leans toward the horizon's navy blue.
+        case 0: return nxui::Color(0.14f, 0.22f, 0.38f, 0.16f * a);
+        case 2: return nxui::Color(0.02f, 0.05f, 0.15f, 0.58f * a);
+        default: return nxui::Color(0.12f, 0.20f, 0.36f, 0.30f * a);
     }
 }
 
@@ -2983,6 +2993,12 @@ void CardsActivity::openNintendo(const Game& g) {
         openSettings();
         return;
     }
+    if (a == "system") { // Ello: Settings > System
+        openSettings();
+        for (size_t i = 0; i < m_sheet.size(); ++i)
+            if (m_sheet[i].name == "System") m_sheetSec = static_cast<int>(i);
+        return;
+    }
     if (a == "grid") { // the grid view's card (Settings > Home > Grid card)
         openGrid();
         return;
@@ -3997,7 +4013,16 @@ void CardsActivity::drawLock(nxui::Renderer& r) {
         frost(r, screen, 0.f, nxui::Color(0.03f, 0.04f, 0.07f, 0.5f * a));
         r.drawGradientRect(screen, nxui::Color(0.f, 0.f, 0.f, 0.10f * a), nxui::Color(0.f, 0.f, 0.f, 0.55f * a));
     }
-    const float rise = 18.f * (1.f - in);
+    const float rise = (m_atBoot ? 44.f : 18.f) * (1.f - in); // Ello: at boot the clock rises further
+    if (m_settings.motion) { // Ello: the horizon breathes, and a glow sweeps up the screen as it unlocks
+        const float breathe = 0.5f + 0.5f * std::sin(m_decoTime * 1.1f);
+        r.drawGradientRect({0.f, 430.f, 1280.f, 290.f}, nxui::Color(0.f, 0.f, 0.f, 0.f), highlight((0.06f + 0.06f * breathe) * a));
+        if (out > 0.f) {
+            const float y = 720.f - 900.f * out, sweep = (1.f - out) * in;
+            r.drawGradientRect({0.f, y - 90.f, 1280.f, 90.f}, nxui::Color(0.f, 0.f, 0.f, 0.f), highlight(0.35f * sweep));
+            r.drawGradientRect({0.f, y, 1280.f, 90.f}, highlight(0.35f * sweep), nxui::Color(0.f, 0.f, 0.f, 0.f));
+        }
+    }
     textMid(r, m_fLock, m_clock, 640.f - measured(m_fLock, m_clock).x * 0.5f, 268.f + rise + lift, kWhite.withAlpha(a));
     textMid(r, m_fLockDate, m_date, 640.f - measured(m_fLockDate, m_date).x * 0.5f, 350.f + rise + lift, kMuted.withAlpha(a));
     if (m_lockGameId && m_settings.lockGameTitle) {
@@ -8456,6 +8481,42 @@ void CardsActivity::buildSettings() {
     }));
     m_sheet.push_back(std::move(updates));
 
+    // Ello: System, as Nintendo's System Settings > System shows it, and more.
+    m_sysInfo = readSystemInfo();
+    Section sys{"System", "cube", {}};
+    auto orDash = [](const std::string& s) { return s.empty() ? std::string("-") : s; };
+    sys.rows.push_back(info("Console name", [this, orDash]() { return orDash(m_sysInfo.nickname); }));
+    sys.rows.push_back(info("System version", [this, orDash]() { return orDash(m_console.firmware); }));
+    sys.rows.push_back(info("Atmosphere", [this, orDash]() { return orDash(m_console.atmosphere); }));
+    MenuItem where = info("Running on", [this]() {
+        return m_console.mmc == "emuMMC" ? std::string("emuMMC (SD card)")
+             : m_console.mmc == "sysMMC" ? std::string("sysMMC (internal)") : std::string("-");
+    });
+    where.detail = "emuMMC: a copy of the system on the SD card. sysMMC: the console's own memory";
+    sys.rows.push_back(std::move(where));
+    sys.rows.push_back(info("Serial number", [this, orDash]() { return orDash(m_sysInfo.serial); }));
+    sys.rows.push_back(info("Region", [this, orDash]() { return orDash(m_sysInfo.region); }));
+    sys.rows.push_back(info("Battery", [this]() { return m_battery.empty() ? std::string("-") : m_battery + (m_charging ? " (charging)" : ""); }));
+    sys.rows.push_back(info("Temperature", [this]() { return m_temp < 0 ? std::string("-") : std::to_string(m_temp) + " C"; }));
+    sys.rows.push_back(info("Network", [this, orDash]() { return orDash(m_console.network); }));
+    sys.rows.push_back(info("IP address", [this, orDash]() { return orDash(m_console.ip); }));
+    sys.rows.push_back(info("Console memory", [this]() { return m_storageSummary[0]; }));
+    sys.rows.push_back(info("microSD card", [this]() { return m_storageSummary[1]; }));
+    sys.rows.push_back(info("On since", []() {
+        const std::uint64_t minutes = armTicksToNs(armGetSystemTick()) / 60'000'000'000ULL;
+        return minutes >= 60 ? std::to_string(minutes / 60) + " h " + std::to_string(minutes % 60) + " min"
+                             : std::to_string(minutes) + " min";
+    }));
+    MenuItem nn = action("Nintendo servers", [this]() { checkNintendo(); });
+    nn.value = [this]() { return m_nnJob.valid() ? std::string("Checking...") : m_nnSummary.empty() ? std::string("Check") : m_nnSummary; };
+    nn.detail = "Tests whether Nintendo's servers are blocked (looks their names up; nothing connects to Nintendo)";
+    nn.stay = true;
+    sys.rows.push_back(std::move(nn));
+    MenuItem stock = info("System update, data management", []() { return std::string("Stock HOME"); });
+    stock.detail = "Nintendo's own System Settings only runs in the stock HOME: turn Ello off in NXToggle, restart";
+    sys.rows.push_back(std::move(stock));
+    m_sheet.push_back(std::move(sys));
+
     Section about{"About", "dots", {}};
     about.rows.push_back(info("Ello", []() { return shownVersion(); }));
     about.rows.push_back(info("Based on", []() { return std::string("CardsNX by ad3333m"); }));
@@ -10154,7 +10215,10 @@ bool CardsActivity::handleTouch() {
     // Dragging the row: it follows the finger, the card under the middle is chosen.
     if (in.isTouching() && m_touchOnCards) {
         const float dx = x - in.touchStartX();
-        if (!m_dragging && std::abs(dx) > 14.f) m_dragging = true;
+        if (!m_dragging && std::abs(dx) > 14.f) {
+            m_dragging = true;
+            m_scrollVel = 0.f; // (the finger has it now)
+        }
         if (m_dragging && !games().empty()) {
             const float last = static_cast<float>(games().size() - 1);
             m_scroll = std::clamp(m_touchScroll - dx / kCardPitch, -0.35f, last + 0.35f);
@@ -10370,6 +10434,8 @@ void CardsActivity::onUpdate(float dt) {
             : status == 429 ? "One report a minute: try again in a moment."
                             : "It couldn't be sent. It's on the SD card: HomeNX-bug-report.zip");
     }
+    if (m_nnJob.valid() && m_nnJob.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
+        showNintendoCheck(m_nnJob.get());
     if (m_keyCheckJob.valid() && m_keyCheckJob.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
         const long status = m_keyCheckJob.get();
         if (status == 200) {
@@ -10609,8 +10675,24 @@ void CardsActivity::onUpdate(float dt) {
 #endif
     const float target = static_cast<float>(sel());
     if (!m_dragging) {
-        m_scroll = motion ? m_scroll + (target - m_scroll) * (1.f - std::exp(-dt * 13.f)) : target;
-        if (std::abs(m_scroll - target) < 0.001f) m_scroll = target;
+        // Ello: a spring, slightly under-damped, so the row glides and settles with a soft give.
+        if (!motion) {
+            m_scroll = target;
+            m_scrollVel = 0.f;
+        } else {
+            float left = std::min(dt, 0.1f);
+            while (left > 0.f) { // small steps: steady at any frame rate
+                const float h = std::min(left, 1.f / 120.f);
+                constexpr float kStiff = 210.f, kDamp = 2.f * 14.49f * 0.80f; // (14.49 = sqrt(210))
+                m_scrollVel += (kStiff * (target - m_scroll) - kDamp * m_scrollVel) * h;
+                m_scroll += m_scrollVel * h;
+                left -= h;
+            }
+        }
+        if (std::abs(m_scroll - target) < 0.001f && std::abs(m_scrollVel) < 0.01f) {
+            m_scroll = target;
+            m_scrollVel = 0.f;
+        }
     }
     if (m_messageFor > 0.f) m_messageFor -= dt;
 
@@ -11593,7 +11675,11 @@ void CardsActivity::drawBackground(nxui::Renderer& r) {
     // The haze over it (Settings > Background softness), and a little depth at the edges.
     const float haze = static_cast<float>(m_settings.haze) / 100.f
                      * (1.f - (m_leaving && (style == kZoom || style == kFlip) ? easeOut(m_leaveT * 2.f) : 0.f));
-    r.drawRect(screen, nxui::Color(0.38f, 0.43f, 0.56f, haze));
+    r.drawRect(screen, nxui::Color(0.05f, 0.10f, 0.24f, haze)); // Ello: navy haze (was grey-blue)
+    if (motion && m_wallTex && m_wallTex->valid()) { // Ello: the wallpaper's horizon breathes, slowly
+        const float breathe = 0.5f + 0.5f * std::sin(m_decoTime * 0.6f);
+        r.drawGradientRect({0.f, 420.f, 1280.f, 300.f}, nxui::Color(0.f, 0.f, 0.f, 0.f), highlight(0.05f + 0.07f * breathe));
+    }
     r.drawGradientRect({0.f, 0.f, 1280.f, 140.f}, nxui::Color(0.05f, 0.06f, 0.10f, 0.35f), nxui::Color(0.05f, 0.06f, 0.10f, 0.f));
     r.drawGradientRect({0.f, 560.f, 1280.f, 160.f}, nxui::Color(0.05f, 0.06f, 0.10f, 0.f), nxui::Color(0.05f, 0.06f, 0.10f, 0.40f));
 }
@@ -11858,6 +11944,7 @@ void CardsActivity::drawCards(nxui::Renderer& r) {
             r.drawRoundedRect(card, nxui::Color(0.f, 0.f, 0.f, 0.30f * (1.f - t) * alpha), kCardRadius);
         if (t > 0.01f) {
             const float ring = cardsFocused ? 0.85f + 0.15f * std::sin(m_decoTime * 4.f) : 0.55f;
+            if (!m3()) cardGlow(r, card, highlight(ring * t * alpha)); // Ello
             cardRing(r, card, accent(ring * t * alpha), m3());
         }
     }
@@ -11946,6 +12033,7 @@ void CardsActivity::drawCardExtras(nxui::Renderer& r) {
             if (i < sel() && !m_moving && !halo()) r.drawRoundedRect(card, nxui::Color(0.f, 0.f, 0.f, 0.22f * (1.f - t) * alpha), kCardRadius);
             if (t > 0.01f) {
                 const float ring = m_zone == Zone::Cards ? 0.85f + 0.15f * std::sin(m_decoTime * 4.f) : 0.55f;
+                if (!m3()) cardGlow(r, card, highlight(ring * t * alpha)); // Ello
                 cardRing(r, card, accent(ring * t * alpha), m3());
             }
         }
@@ -12113,6 +12201,12 @@ void CardsActivity::drawLaunch(nxui::Renderer& r) {
         r.drawRoundedRect({rect.x - 8.f, rect.y + 12.f, rect.width + 16.f, rect.height + 16.f},
                           nxui::Color(0.f, 0.f, 0.f, 0.35f * (1.f - open)), radius + 8.f);
         drawFace(rect, radius);
+        // Ello: a blue edge glow that fades as the card fills the screen.
+        if (open < 1.f) {
+            r.drawRoundedRectOutline(rect, highlight(0.9f * (1.f - open)), radius, 3.f);
+            r.drawRoundedRectOutline({rect.x - 5.f, rect.y - 5.f, rect.width + 10.f, rect.height + 10.f},
+                                     highlight(0.3f * (1.f - open)), radius + 5.f, 4.f);
+        }
         // The game's own art takes over as it opens out.
         const float artA = smoothstep(0.f, 0.45f, open);
         if (!glass && artA > 0.f)
@@ -14006,7 +14100,7 @@ void CardsActivity::makeAndSendReport(const std::string& note, bool send) {
     const std::string home = "homebrew app";
 #endif
     const std::string info = "Ello build " + std::string(HOMENX_BUILD) + "\nRunning as " + home + "\nSystem " + m_console.firmware
-                             + "\nAtmosphere " + m_console.atmosphere + "\nSwitch user " + switchUser + "\nDiscord " + discordUser
+                             + "\nAtmosphere " + m_console.atmosphere + " (" + m_console.mmc + ")\nSwitch user " + switchUser + "\nDiscord " + discordUser
                              + "\nLanguage " + (m_settings.language.empty() ? std::string("console's") : m_settings.language)
                              + "\nGames " + std::to_string(m_pages[kGames].size()) + ", homebrew "
                              + std::to_string(m_pages[kHomebrew].size()) + "\nFree on the SD card " + m_free
@@ -14018,6 +14112,51 @@ void CardsActivity::makeAndSendReport(const std::string& note, bool send) {
     }
     (void)send; // Ello: never uploaded (the upstream upload is removed)
     say("Bug report saved: HomeNX-bug-report.zip on the SD card.");
+}
+
+// Ello: are Nintendo's servers blocked? Name lookups on a thread (a few seconds at most).
+void CardsActivity::checkNintendo() {
+    if (m_nnJob.valid()) return;
+    if (!m_netUp) {
+        say("Connect to the internet first: the test looks Nintendo's servers up.");
+        return;
+    }
+    m_nnJob = std::async(std::launch::async, []() {
+        offScreenCore();
+        NintendoCheck c = checkNintendoServers();
+        threadDone();
+        return c;
+    });
+    say("Checking Nintendo's servers...");
+}
+
+void CardsActivity::showNintendoCheck(const NintendoCheck& c) {
+    int blocked = 0, open = 0;
+    for (const ServerCheck& s : c.servers) (s.state == 1 ? open : blocked)++;
+    const int n = static_cast<int>(c.servers.size());
+    if (!c.online) m_nnSummary = "No internet";
+    else if (open == 0) m_nnSummary = "All blocked";
+    else if (blocked == 0) m_nnSummary = "Not blocked";
+    else m_nnSummary = std::to_string(open) + " of " + std::to_string(n) + " reachable";
+    std::vector<MenuItem> rows;
+    MenuItem head = info(!c.online      ? "No internet: the test can't tell"
+                         : open == 0    ? "Blocked: Nintendo can't be reached"
+                         : blocked == 0 ? "Not blocked: Nintendo can be reached"
+                                        : "Partly blocked",
+                         [] { return std::string(); });
+    head.detail = c.hostsFile.empty() ? std::string("No Atmosphere hosts file (DNS blocking comes from your DNS, if any)")
+                                      : "Atmosphere hosts file: " + c.hostsFile;
+    rows.push_back(std::move(head));
+    for (const ServerCheck& s : c.servers) {
+        const int state = s.state;
+        MenuItem row = info(s.what, [state]() {
+            return std::string(state == 1 ? "Reachable" : state == 0 ? "Blocked" : "No answer (blocked)");
+        });
+        row.detail = s.host;
+        rows.push_back(std::move(row));
+    }
+    rows.push_back(action("Done", [] {}));
+    openMenu("Nintendo servers", std::move(rows));
 }
 
 std::string CardsActivity::pageName(int page) const {

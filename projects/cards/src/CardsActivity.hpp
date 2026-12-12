@@ -216,7 +216,12 @@ private:
     void takeArt();
     void forgetAllArt(bool files = true); // files: the cached pictures go too (else they're only shown again)
     std::future<long> m_keyCheckJob;      // Settings > Look > SteamGridDB key: does SteamGridDB take it?
-    std::future<long> m_reportJob;        // a bug report on its way to the HomeNX Discord
+    std::future<long> m_reportJob;        // (Ello: unused, reports are never sent)
+    std::future<NintendoCheck> m_nnJob;   // Ello: Settings > System > Nintendo servers
+    std::string m_nnSummary;              // its last answer, for the row ("" not checked yet)
+    SystemInfo m_sysInfo;                 // Ello: serial, nickname, region (read when Settings opens)
+    void checkNintendo();                 // starts the check (DNS lookups only)
+    void showNintendoCheck(const NintendoCheck& c);
     void openBugReport();                 // Settings > About > Make a bug report
     void makeAndSendReport(const std::string& note, bool send);
     void openSaveData(std::uint64_t only = 0); // Settings > Storage > Delete save data (only: one game's)
@@ -777,6 +782,7 @@ private:
     int m_page = kGames;
     std::map<std::uint64_t, Art> m_art;
     float m_scroll = 0.f;  // the row's position, easing to sel()
+    float m_scrollVel = 0.f; // Ello: its speed (the row moves on a spring)
     float m_repeat = 0.f;  // held left / right
     Zone m_zone = Zone::Cards;
     int m_topSel = 0, m_bottomSel = 0;
