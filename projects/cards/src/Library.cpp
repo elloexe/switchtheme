@@ -715,7 +715,21 @@ std::vector<Game> listHomebrew() {
     return apps;
 }
 
-std::uint64_t homebrewHash() { return nroPathsHash("sdmc:/switch/CardsNX/CardsNX.nro"); }
+std::uint64_t homebrewHash() {
+    // Ello: the apps it ships in switch/CardsNX/apps (and its Sphaira) count too, so an update
+    // that brings one shows it (the list was kept, as the .nro files in switch/ hadn't changed).
+    std::uint64_t h = nroPathsHash("sdmc:/switch/CardsNX/CardsNX.nro");
+    auto mixIn = [&h](const std::string& text, std::uint64_t size) {
+        h ^= std::hash<std::string>{}(text) + 0x9E3779B97F4A7C15ULL + (h << 6) + (h >> 2);
+        h ^= size + 0x9E3779B97F4A7C15ULL + (h << 6) + (h >> 2);
+    };
+    std::error_code ec;
+    for (std::filesystem::directory_iterator it("sdmc:/switch/CardsNX/apps", ec), end; !ec && it != end; it.increment(ec))
+        if (it->is_regular_file(ec)) mixIn(it->path().string(), it->file_size(ec));
+    ec.clear();
+    if (std::filesystem::exists("sdmc:/switch/CardsNX/bin/sphaira.nro", ec)) mixIn("sphaira", 1);
+    return h;
+}
 
 int installedTitleCount() {
     NsApplicationRecord records[30] = {};
