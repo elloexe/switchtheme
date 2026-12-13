@@ -675,6 +675,25 @@ std::vector<Game> listHomebrew() {
             apps.push_back(std::move(g));
         }
     }
+    { // Ello: the Sphaira that comes with it (its app store, files), kept in switch/CardsNX/bin where the scan doesn't look
+        const char* bundled = "sdmc:/switch/CardsNX/bin/sphaira.nro";
+        const bool listed = std::any_of(apps.begin(), apps.end(), [](const Game& g) {
+            std::string n = g.name;
+            for (char& c : n) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+            return n.find("sphaira") != std::string::npos;
+        });
+        HomebrewApp sph;
+        if (!listed && readHomebrew(bundled, sph, false)) {
+            Game g;
+            g.path = bundled;
+            g.name = sph.name.empty() ? std::string("Sphaira") : sph.name;
+            g.author = sph.author;
+            g.version = sph.version;
+            g.homebrew = true;
+            g.id = 0xFF00000000000000ULL | (std::hash<std::string>{}(g.path) & 0x00FFFFFFFFFFFFFFULL);
+            apps.push_back(std::move(g));
+        }
+    }
     auto pin = [](const Game& g) {
         std::string n = g.name;
         for (char& c : n) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
