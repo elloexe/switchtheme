@@ -675,20 +675,27 @@ std::vector<Game> listHomebrew() {
             apps.push_back(std::move(g));
         }
     }
-    { // Ello: the Sphaira that comes with it (its app store, files), kept in switch/CardsNX/bin where the scan doesn't look
-        const char* bundled = "sdmc:/switch/CardsNX/bin/sphaira.nro";
-        const bool listed = std::any_of(apps.begin(), apps.end(), [](const Game& g) {
-            std::string n = g.name;
+    { // Ello: the apps that come with it, kept under switch/CardsNX (where the scan doesn't look, and where
+      // the updater installs): Sphaira in bin, the rest in apps (Goldleaf, Switch-NewPipe, ...)
+        auto lowered = [](std::string n) {
             for (char& c : n) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-            return n.find("sphaira") != std::string::npos;
-        });
-        HomebrewApp sph;
-        if (!listed && readHomebrew(bundled, sph, false)) {
+            return n;
+        };
+        std::vector<std::string> bundled{"sdmc:/switch/CardsNX/bin/sphaira.nro"};
+        std::error_code ec;
+        for (std::filesystem::directory_iterator it("sdmc:/switch/CardsNX/apps", ec), end; !ec && it != end; it.increment(ec))
+            if (it->is_regular_file(ec) && lowered(it->path().extension().string()) == ".nro") bundled.push_back(it->path().string());
+        for (const std::string& path : bundled) {
+            HomebrewApp hb;
+            if (!readHomebrew(path, hb, false)) continue;
+            const std::string name = hb.name.empty() ? std::filesystem::path(path).stem().string() : hb.name;
+            const bool listed = std::any_of(apps.begin(), apps.end(), [&](const Game& g) { return lowered(g.name) == lowered(name); });
+            if (listed) continue; // (one of your own in switch/ already)
             Game g;
-            g.path = bundled;
-            g.name = sph.name.empty() ? std::string("Sphaira") : sph.name;
-            g.author = sph.author;
-            g.version = sph.version;
+            g.path = path;
+            g.name = name;
+            g.author = hb.author;
+            g.version = hb.version;
             g.homebrew = true;
             g.id = 0xFF00000000000000ULL | (std::hash<std::string>{}(g.path) & 0x00FFFFFFFFFFFFFFULL);
             apps.push_back(std::move(g));

@@ -14,7 +14,7 @@ cp "$HERE"/backgrounds/*.jpg "$STAGE/config/CardsNX/backgrounds/"
 # GPL-3.0: the license and where the source is, beside the program.
 cp "$SRC/LICENSE" "$STAGE/switch/CardsNX/LICENSE.txt"
 cp "$HERE/SD-README.txt" "$STAGE/switch/CardsNX/ELLO-README.txt"
-# Extra apps Ello ships as they are (Goldleaf, GPL-3.0: github.com/XorTroll/Goldleaf).
+# Extra apps Ello ships as they are (ello/fetch-apps.sh; GPL-3.0, see THIRD_PARTY_NOTICES.md).
 cp -r "$HERE"/extras/switch/. "$STAGE/switch/"
 
 test -s "$STAGE/switch/CardsNX/bin/menu/main"

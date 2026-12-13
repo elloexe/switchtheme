@@ -54,4 +54,6 @@ ello/package.sh . out/
 
 - Sphaira (already in CardsNX, in `switch/CardsNX/bin`) now shows as the first card on the Homebrew page:
   its app store installs other homebrew straight from the Switch.
-- Goldleaf 1.2.1 (XorTroll, GPL-3.0, unmodified) at `switch/Goldleaf/Goldleaf.nro`.
+- In `switch/CardsNX/apps` (where Ello's updater installs too), unmodified, GPL-3.0: Goldleaf 1.2.1 (XorTroll)
+  and Switch-NewPipe, a YouTube client (mirusu400). `ello/fetch-apps.sh` downloads them (hash-checked) before
+  `package.sh`. Any .nro put in that folder shows on the Homebrew page (NewPipe on the Media page).
