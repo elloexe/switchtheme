@@ -49,3 +49,9 @@ ello/package.sh . out/
 - **Console layout and font**: Settings > Look > Layout > Console (the chosen card big at the left, the game's art
   behind everything); Settings > Look > Font: Inter, Console Sans (Source Sans 3, OFL) or your own font from
   `config/CardsNX/fonts/font.ttf` (+ `font-bold.ttf`). Fonts change at the next restart.
+
+## Apps in the zip
+
+- Sphaira (already in CardsNX, in `switch/CardsNX/bin`) now shows as the first card on the Homebrew page:
+  its app store installs other homebrew straight from the Switch.
+- Goldleaf 1.2.1 (XorTroll, GPL-3.0, unmodified) at `switch/Goldleaf/Goldleaf.nro`.

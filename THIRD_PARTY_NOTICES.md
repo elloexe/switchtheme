@@ -13,6 +13,8 @@ they were.
 
 - **Sphaira** 1.0.8 by ITotalJustice, <https://github.com/ITotalJustice/sphaira>, GPL-3.0. Shipped unmodified;
   its source is at that address.
+- **Goldleaf** 1.2.1 by XorTroll, <https://github.com/XorTroll/Goldleaf>, GPL-3.0. Shipped unmodified by Ello
+  (switch/Goldleaf/Goldleaf.nro); its source is at that address, tag 1.2.1.
 
 ## Code built into HomeNX
 
